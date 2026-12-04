@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" class="sk-root sk-accent-indigo" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; script-src 'self'; img-src 'self'; media-src 'self'; connect-src https://api.skillmerc.com">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Tagsheet: Turn a spreadsheet into label sheets that line up with your printer.</title>
+<meta name="description" content="Turn a spreadsheet into label sheets that line up with your printer. Static QR labels for stock, assets and events, from your CSV or Excel file. Codes never expire. A test page lines them up, every code is read back.">
+<link rel="canonical" href="https://skillmerc.com/tagsheet/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Tagsheet">
+<meta property="og:description" content="Turn a spreadsheet into label sheets that line up with your printer. Static QR labels for stock, assets and events, from your CSV or Excel file. Codes never expire. A test page lines them up, every code is read back.">
+<meta property="og:url" content="https://skillmerc.com/tagsheet/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://skillmerc.com/tagsheet/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tagsheet: six finished QR labels from a stock list">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://skillmerc.com/tagsheet/og.jpg">
+<meta name="twitter:image:alt" content="Tagsheet: six finished QR labels from a stock list">
+<link rel="stylesheet" href="vendor/kit/tokens.css">
+<link rel="stylesheet" href="vendor/kit/kit.css">
+<link rel="stylesheet" href="landing.css">
+<script type="module" src="visit.js"></script>
+<script src="landing.js" defer></script>
+</head>
+<body class="lp">
+<!-- The landing page: the ONLY address a store, directory or buyer is given (company/store-gate.md). The first screen
+     answers what it does (#what), who it is for (#who) and what it costs (#price); ci/shots.mjs fails a width where
+     any of the three sits below the fold. Every value comes from app.config.js through scripts/build.mjs. -->
+<header class="lp-top">
+  <a class="lp-brand" href="./">Tagsheet</a>
+  <a class="sk-btn sk-btn--sm" href="https://skillmerc.com/tagsheet/app/">Open the app</a>
+</header>
+<main class="lp-main">
+  <section class="lp-hero" aria-labelledby="what">
+    <h1 class="lp-what" id="what">Turn a spreadsheet into label sheets that line up with your printer.</h1>
+    <p class="lp-who" id="who">Static QR labels for stock, assets and events, from your CSV or Excel file. Codes never expire. A test page lines them up, every code is read back.</p>
+    <p class="lp-price" id="price">Free for 50 labels at a time. Pro <strong>USD 39 once</strong>.</p>
+    <p class="lp-cta"><a class="sk-btn sk-btn--primary" href="https://skillmerc.com/tagsheet/app/">Open Tagsheet</a><a class="sk-btn lp-watch" id="watch" href="recording.mp4" aria-haspopup="dialog"><svg class="lp-watch__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Watch it work (53 s)</a><a class="sk-btn sk-btn--quiet" href="#get-pro">See Pro</a></p>
+    <p class="lp-trust">Nothing uploaded. Your list is read and every code is made in your browser, and nothing of ours sits between a code and its link.</p>
+  </section>
+  <dialog class="sk-modal lp-player" id="player" aria-labelledby="player-title">
+    <div class="lp-player__head"><h2 class="sk-modal__title lp-player__title" id="player-title">Tagsheet at work</h2><button type="button" class="sk-btn sk-btn--sm" id="player-close">Close</button></div>
+    <div class="lp-player__frame"><video class="lp-player__video" muted playsinline preload="none" poster="poster.png" width="1280" height="800"><source src="recording.mp4" type="video/mp4"></video><button type="button" class="lp-play" id="player-play"><svg class="lp-play__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg><span>Play</span><span class="lp-play__len">53 s</span></button></div>
+    <p class="lp-player__note">53 seconds in the real app, no sound: a 48-row stock list checked, the label sheet drawn with real codes, then the PDF.</p>
+  </dialog>
+  <section class="lp-shots" aria-label="Tagsheet at work">
+    <figure class="lp-shot"><img src="shots/stock-list-checked-1280.webp" alt="A 48-row stock list read in: every row checked and ready, with the code and label settings beside it" loading="lazy" decoding="async"><figcaption>A 48-row stock list read in: every row checked and ready, with the code and label settings beside it</figcaption></figure>
+    <figure class="lp-shot"><img src="shots/first-labels-done.webp" alt="The first finished labels, then Download as a ZIP or PDF: 48 labels, every code checked, your list never left your computer" loading="lazy" decoding="async"><figcaption>The first finished labels, then Download as a ZIP or PDF: 48 labels, every code checked, your list never left your computer</figcaption></figure>
+    <figure class="lp-shot"><img src="shots/printer-line-up.webp" alt="Line up with your printer: the Label sheet panel, with the layout, Move right and down in 0.1 mm steps, Print a test page and Save for this printer" loading="lazy" decoding="async"><figcaption>Line up with your printer: the Label sheet panel, with the layout, Move right and down in 0.1 mm steps, Print a test page and Save for this printer</figcaption></figure>
+    <figure class="lp-shot"><img src="shots/wifi-cards.webp" alt="Wi-Fi cards for a cafe: one code per room that joins the network when scanned" loading="lazy" decoding="async"><figcaption>Wi-Fi cards for a cafe: one code per room that joins the network when scanned</figcaption></figure>
+  </section>
+  <section class="lp-how" aria-labelledby="how">
+    <h2 class="lp-h2" id="how">How it works</h2>
+    <ol class="lp-steps"><li>Drop in your CSV or Excel file. Every row is checked: empty, repeat, too long, not a link.</li><li>Print a test page and move the labels by 0.1 mm. Pro saves the line-up for each printer.</li><li>Download PDFs on 8 Avery layouts, every code read back. Pro saves the job for next week.</li></ol>
+  </section>
+  <section class="lp-for" aria-labelledby="for">
+    <h2 class="lp-h2" id="for">Made for</h2>
+    <ul class="lp-for-row"><li><strong>Shops and stockrooms</strong><span>A code on every shelf, bin and product, from the stock list you already keep.</span></li><li><strong>Office and school IT</strong><span>Asset tags for laptops and kit, one row each, printed on standard label sheets.</span></li><li><strong>Event organisers</strong><span>Badges and table cards from the guest list, each with its own link.</span></li><li><strong>Cafes and venues</strong><span>Wi-Fi cards for every room that guests scan to join.</span></li></ul>
+  </section>
+  <section class="lp-plans" id="get-pro" aria-labelledby="plans">
+    <h2 class="lp-h2" id="plans">Free and Pro</h2>
+    <div class="lp-plan-row"><article class="lp-plan"><h3>Free</h3><p class="lp-plan__price">USD 0</p><p>Every code type, 50 labels a batch, label sheet PDF, test page, PNG and SVG ZIP, every code read back. No mark of ours.</p><p class="lp-buy"><a class="sk-btn" href="https://skillmerc.com/tagsheet/app/">Open the app</a></p></article><article class="lp-plan lp-plan--pro"><h3>Pro</h3><p class="lp-plan__price">USD 39 <span>once</span></p><p>Saved line-up per printer, saved jobs to run again, up to 5,000 labels a batch, centre logo, start at any label.</p><p class="lp-buy"><a class="sk-btn sk-btn--primary" href="https://checkout.freemius.com/app/47430/plan/83487/licenses/5/?billing_cycle=lifetime">Get Pro for USD 39</a></p></article></div>
+    <p class="lp-fine">One Pro key works on up to 5 browsers. Have an AppSumo code? <a href="redeem/">Redeem it here</a>.</p>
+  </section>
+  <section class="lp-faq" aria-labelledby="faq">
+    <h2 class="lp-h2" id="faq">Questions</h2>
+    <details class="lp-q"><summary>Is my list uploaded? Do the codes expire?</summary><p>No to both. Your file is read and every code is made in your browser. Each code holds your link or text itself, with nothing of ours in between, so there is no plan to keep paying for.</p></details>
+    <details class="lp-q"><summary>How is this different from a free bulk QR generator?</summary><p>Tagsheet goes past making the codes. It prints a test page so labels line up with your printer, reads every code back before export, and Pro saves each printer's line-up and the whole job to run again with next week's file.</p></details>
+    <details class="lp-q"><summary>Which label sheets does it print on?</summary><p>A4 and Letter, eight common sheet layouts (10 to 80 labels a sheet) or your own grid. Print the test page to line it up with your printer.</p></details>
+    <details class="lp-q"><summary>How many labels can I make?</summary><p>Free makes 50 labels at a time. Pro makes up to 5,000 in one batch, which is what a browser handles well.</p></details>
+    <details class="lp-q"><summary>What does it not do?</summary><p>No editable codes, scan tracking or short links, no barcodes, no thermal roll printers or direct printing, no Google Sheets sign-in and no accounts.</p></details>
+    <details class="lp-q"><summary>I bought it on AppSumo. Where do I start?</summary><p>Redeem your code on the redeem page, then open the app in the same browser. One code works on up to 5 browsers.</p></details>
+  </section>
+</main>
+<footer class="lp-foot">
+  <span class="sk-made"><svg class="sk-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#050506"/><circle cx="14" cy="18" r="10.2" fill="#fff"/><circle cx="23.4" cy="9.2" r="6.2" fill="#050506"/><circle cx="23.4" cy="9.2" r="4.5" fill="#ff5a36"/></svg>Made by SKILLMERC</span>
+  <a href="https://skillmerc.com/privacy/tagsheet/">Privacy</a>
+  <a href="https://skillmerc.com/terms/">Terms</a>
+  <a href="https://skillmerc.com/tagsheet/help/first-steps/">First steps</a>
+  <a href="mailto:kyle+tagsheet@skillmerc.com">kyle+tagsheet@skillmerc.com</a>
+  <a href="redeem/">Redeem a code</a>
+  <span class="lp-tm">&quot;QR Code&quot; is a registered trademark of DENSO WAVE INCORPORATED.</span>
+</footer>
+</body>
+</html>
