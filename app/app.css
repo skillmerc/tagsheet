@@ -23,6 +23,7 @@ body { margin: 0; }
 .as-out { margin: 0; padding: 12px; max-height: 320px; overflow: auto; border: 1px solid var(--sk-line); border-radius: 8px; background: var(--sk-bg); font-family: var(--sk-mono); font-size: 13px; white-space: pre-wrap; word-break: break-word; }
 .as-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .as-h1 { margin: 0; font-size: 22px; letter-spacing: -0.015em; }
+.as-h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; } /* script focus on open: ring only from the keyboard */
 .as-h3 { margin: 16px 0 8px; font-size: 15px; }
 .as-card { margin-bottom: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .as-card p { margin: 0; line-height: 1.45; }
