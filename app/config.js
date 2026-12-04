@@ -3,6 +3,8 @@ export default {
   "slug": "tagsheet",
   "name": "Tagsheet",
   "version": "0.1.0",
+  "searchTitle": "Tagsheet: bulk QR code label sheets from Excel or CSV",
+  "searchDescription": "Turn a CSV or Excel file into static QR code label sheets that line up with your printer. Codes never expire, every code is read back, and nothing is uploaded.",
   "pitch": "Turn a spreadsheet into label sheets that line up with your printer.",
   "whoFor": "Static QR labels for stock, assets and events, from your CSV or Excel file. Codes never expire. A test page lines them up, every code is read back.",
   "steps": [
