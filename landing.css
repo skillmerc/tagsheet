@@ -53,6 +53,7 @@
 .lp-plan--pro { border-color: var(--sk-accent); }
 .lp-plan h3 { margin: 0; font-size: 17px; }
 .lp-plan .lp-plan__price { margin: 0; color: var(--sk-text); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lp-plan .lp-plan__tax { margin: 4px 0 0; font-size: 13px; color: var(--sk-text-muted); }
 .lp-plan__price span { font-size: 15px; font-weight: 400; color: var(--sk-text-muted); }
 .lp-plan p { margin: 0; color: var(--sk-text-muted); line-height: 1.45; }
 .lp-plan .lp-buy { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
