@@ -57,7 +57,7 @@ export const STRINGS = {
   "licView.checking": "Checking",
   "licView.checked": "Checked: Pro is active.",
   "licView.sentTitle": "What is sent, and to whom",
-  "licView.privacy": `Your lists never leave this device. To check Pro, ${N} sends your license key, a random id for this browser, the install id Freemius gave it and the app name and version to Freemius, our licensing provider. Visits and finished exports are counted without cookies, never with anything about your lists or your labels.`,
+  "licView.privacy": `Your lists never leave this device. To check Pro, ${N} sends your license key, a random id for this browser, the install id Freemius gave it and the app name and version to Freemius, our licensing provider. Visits, loaded lists and finished exports are counted without cookies, never with anything about your lists or your labels.`,
   "licView.honour": "The license check is an honor lock. We never promise copy protection.",
   "licView.seller": "Sold by SKILLMERC (Pty) Ltd through Freemius, which takes the payment and emails the license key.",
   "licView.version": `${N} version {version}`,

@@ -23,7 +23,7 @@ export default {
     "appsumo": 15
   },
   "whoShort": "QR labels from your CSV or Excel file",
-  "priceText": "Free for 50 labels at a time. Pro USD 39 once, plus VAT where it applies.",
+  "priceText": "Pro USD 39 once, plus VAT where it applies.",
   "footNote": "\"QR Code\" is a registered trademark of DENSO WAVE INCORPORATED.",
   "seatsPerKey": 5,
   "freemius": {

@@ -1,8 +1,11 @@
-// Counting for a SKILLMERC paid web app (ported from Folderstamp, task 2756; plans/factory/folderstamp-first-users.md "HQ rulings" 1). Three events go to the
+// Counting for a SKILLMERC paid web app (ported from Folderstamp, task 2756; plans/factory/folderstamp-first-users.md "HQ rulings" 1). Four events go to the
 // HQ tracker, in the payload the site and the share-tool shell already send (ventures/web-tools/_shell/src/count.js,
 // playbooks/site-analytics.md "What is recorded"):
 //   landing view      e "view"    p "/<product host>/"       once when the product page loads (src/landing/visit.js)
 //   app opened        e "view"    p "/<product host>/app/"   once when the app loads (src/app/app.js)
+//   list loaded       e "pick"    p "/<product host>/app/"   each time a list is loaded into the table (a file, pasted
+//                                                               rows, numbers or a sample list; task 2960), so the path
+//                                                               shows where people stop: opened, loaded, finished
 //   export finished   e "finish"  p "/<product host>/app/"   after an export is done and saved, never while it runs
 // The product host leads the path so these rows never mix with skillmerc.com's own pages in site_events.
 // No cookies, no ids kept anywhere (a fresh random page-view id per load, like the share-tool shell), nothing about the
@@ -99,6 +102,7 @@ export function createCounter(cfg, place, env = {}) {
     get on() { return !reason; },
     get reason() { return reason; },
     view() { if (!viewed) { viewed = true; fire("view"); } },
+    loaded() { fire("pick"); },
     finish() { fire("finish"); },
   };
 }

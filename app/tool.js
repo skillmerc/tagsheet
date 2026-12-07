@@ -30,8 +30,8 @@ const PRO_SUFFIX = " (Pro)";
 /** A Pro-only control's name: "Save this job (Pro)" on Free, "Save this job" on Pro. */
 export const proTag = (base, pro) => (pro ? base : `${base}${PRO_SUFFIX}`);
 
-export function mountTool(box, { isPro, onNeedPro, onFinish = () => {} }) {
-  box.textContent = "";
+export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad = () => {} }) {
+  box.textContent = ""; box.removeAttribute("aria-busy"); // the first-paint copy of the start card (src/app/index.html) goes
   let table = null, spec = null, checked = null, textCols = ["", ""], aborter = null, pendingJob = null;
   const lab = (id, text) => { const l = el("label", "sk-label", text); l.htmlFor = id; return l; };
   const status = (cls) => { const p = el("p", cls); p.setAttribute("role", "status"); p.setAttribute("aria-live", "polite"); return p; };
@@ -174,6 +174,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {} }) {
       }
       start.hidden = true; work.hidden = false; done.textContent = "";
       typeSel.value = spec.type; drawFields(); refresh(); drawJobs();
+      onLoad(); // count one list loaded (src/app/count.js); nothing about it is sent: no file name, size, row or column
       if (pendingJob) { applyJob(pendingJob); pendingJob = null; say("Same job, new rows. Check the table, then download.", "done"); }
     } catch (e) {
       dropMsg.dataset.kind = "error";

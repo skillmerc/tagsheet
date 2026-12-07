@@ -1,6 +1,7 @@
 // Starts the app: hands the licence to the gate, draws the tool, switches between the tool and the Pro screen.
 // Network calls: the licence check, only after a key is entered (src/app/licence.js), and the visit counter
-// (src/app/count.js): one message when the app opens and one after each finished PDF or ZIP, never while it runs.
+// (src/app/count.js): one message when the app opens, one each time a list is loaded, and one after each finished PDF
+// or ZIP, never while it runs.
 import config from "./config.js";
 import { createCounter } from "./count.js";
 import { browserLicence } from "./licence.js";
@@ -30,7 +31,7 @@ function showTool() { proBox.hidden = true; toolBox.hidden = false; tool.paintPr
 
 $("open-pro").addEventListener("click", () => showPro());
 $("open-pro").textContent = t("licView.open");
-const tool = mountTool(toolBox, { isPro, onNeedPro: (m) => showPro(m), onFinish: () => counter.finish() });
+const tool = mountTool(toolBox, { isPro, onNeedPro: (m) => showPro(m), onFinish: () => counter.finish(), onLoad: () => counter.loaded() });
 paintPlan();
 const afterCheck = () => { paintPlan(); tool.paintProTags(); };
 licence.validate().then(afterCheck, afterCheck); // at most once a day; network trouble never turns Pro off
