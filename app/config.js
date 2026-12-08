@@ -35,9 +35,9 @@ export default {
     },
     "redeemCheckoutUrl": "https://checkout.freemius.com/app/47430/plan/83487/licenses/5/?billing_cycle=lifetime"
   },
-  "landingUrl": "https://skillmerc.com/tagsheet/",
-  "appUrl": "https://skillmerc.com/tagsheet/app/",
-  "redeemUrl": "https://skillmerc.com/tagsheet/redeem/",
+  "landingUrl": "https://tagsheet.skillmerc.com/",
+  "appUrl": "https://tagsheet.skillmerc.com/app/",
+  "redeemUrl": "https://tagsheet.skillmerc.com/redeem/",
   "redeemProduct": "tagsheet",
   "support": "kyle+tagsheet@skillmerc.com",
   "accent": "indigo",
