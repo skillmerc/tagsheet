@@ -5,7 +5,7 @@ import { fitsSize } from "./qr.js";
 
 export const WORDS = {
   empty: (n, what) => `Row ${n}: no ${what} in this row, so it gets no label.`,
-  emptyCol: (n, col) => `Row ${n}: ${/^Column \d+$/.test(col) ? col : `the ${col} column`} is empty, so it gets no label.`,
+  emptyCol: (n, col) => `Row ${n}: ${/^Column \d+$/.test(col) ? col : `the "${col}" column`} is empty, so it gets no label.`,
   blank: (n) => `${n} blank row${n === 1 ? "" : "s"} skipped.`,
   summary: ({ total, ok }) => `${ok} of ${total} rows ready for a label.` + (total > ok ? ` ${total - ok} need${total - ok === 1 ? "s" : ""} a look.` : " Every row checked."),
   duplicate: (n, first) => `Row ${n}: the same code as row ${first}. Two labels would scan the same.`,

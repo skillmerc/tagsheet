@@ -267,7 +267,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
       const img = el("img"); img.width = 112; img.height = 112; img.src = src;
       const lines = textCols.filter(Boolean).map((c) => fillPattern(c, table.head, table.rows[r.index]).value).filter(Boolean);
       img.alt = `Code for row ${r.row}` + (lines.length ? `: ${lines.join(", ")}` : "");
-      const card = el("figure", "ts-label", [img, el("figcaption", null, lines.map((l) => el("span", null, l)))]);
+      const card = el("figure", "ts-label", [img, el("figcaption", null, lines.map((l) => /^\d{12,14}$/.test(l) ? el("span", "ts-num", [l.slice(0, 7), el("wbr"), l.slice(7)]) : el("span", null, l)))]);
       Object.assign(card.style, { background: st.light, color: st.dark });
       if (animate) card.style.animationDelay = `${k * 30}ms`; else card.style.animation = "none"; // no drop while a colour is dragged
       previewGrid.append(card);
@@ -277,7 +277,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     const make = rowsToMake(checked, isPro());
     go.disabled = !make.idxs.length; panel.pdfBtn.disabled = !make.idxs.length;
     const pro = isPro(), n = (x) => x.toLocaleString("en-US"), all = make.idxs.length + make.leftOut;
-    go.textContent = make.leftOut ? (pro ? `Download the first ${n(make.idxs.length)} labels (Pro makes ${n(BATCH_CAP)} a batch)` : `Download the first ${n(make.idxs.length)} labels`) : `Download ${n(make.idxs.length)} labels as a ZIP`;
+    go.textContent = make.leftOut ? (pro ? `Download the first ${n(make.idxs.length)} labels (Pro makes ${n(BATCH_CAP)} a batch)` : `Download the first ${n(make.idxs.length)} labels`) : `Download ${make.idxs.length ? n(make.idxs.length) + " " : ""}labels as a ZIP`;
     more.hidden = !make.leftOut || pro; more.textContent = all > BATCH_CAP ? `Make up to ${n(BATCH_CAP)} with Pro` : `Make all ${n(all)} with Pro`;
   }
   more.addEventListener("click", () => onNeedPro({ title: "Make every label in one go", body: `Free makes ${FREE_LIMIT} labels a batch. Your list and settings stay here: press Back to keep working, or get Pro for up to ${BATCH_CAP.toLocaleString("en-US")} a batch.` }));

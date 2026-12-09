@@ -57,9 +57,12 @@ export function looksLikeData(grid, h) {
  * looksLikeData decides. named is that answer, skipped the rows passed over above the header row, and firstRow the
  * spreadsheet row number of rows[0], so messages can say "Row 14" the way the buyer's file does. */
 export function toTable(grid, { header, at } = {}) {
-  const h = at == null ? headerRow(grid) : Math.min(at, grid.length - 1); // at: the row the person picked on the screen
+  let h = at == null ? headerRow(grid) : Math.min(at, grid.length - 1); // at: the row the person picked on the screen
+  while (h >= 0 && h < grid.length - 1 && !filled(grid[h])) h++; // a blank row picked: step on to the next filled one
   if (h < 0) return { head: [], rows: [], firstRow: 2, named: true, skipped: 0 };
   const named = header ?? !looksLikeData(grid, h), from = h + (named ? 1 : 0);
+  let lead = 0; while (grid.slice(h).some((r) => r.length > lead) && grid.slice(h).every((r) => !full(r[lead]))) lead++; // blank first columns are dropped
+  if (lead) grid = grid.map((r) => r.slice(lead));
   const width = Math.max(...grid.slice(h).map((r) => { let i = r.length; while (i && !full(r[i - 1])) i--; return i; })); // an empty, unnamed last column is not a column
   const seen = new Map();
   const head = Array.from({ length: width }, (_, i) => {

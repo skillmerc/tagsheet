@@ -48,10 +48,12 @@ body { margin: 0; }
 .ts-problems:empty { display: none; }
 .ts-table { max-height: 70vh; overflow: auto; }
 .ts-preview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ts-preview > .sk-hint { grid-column: 1 / -1; }
 .ts-label { margin: 0; padding: 8px; border-radius: 8px; background: #fff; color: #121215; display: grid; justify-items: center; gap: 4px; text-align: center; animation: ts-drop 200ms var(--sk-ease) both; }
 .ts-label img { width: 100%; height: auto; max-width: 112px; }
 .ts-label figcaption { display: grid; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
 .ts-label figcaption span:first-child { font-weight: 600; }
+.ts-label .ts-num { font-size: 10px; }
 .ts-export .sk-progress__track { margin-top: 10px; }
 .ts-result { display: grid; gap: 10px; }
 .ts-result .as-h, .ts-result .sk-hint, .ts-result .as-msg { margin: 0; }
