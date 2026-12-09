@@ -39,7 +39,8 @@ export default {
   "appUrl": "https://tagsheet.skillmerc.com/app/",
   "redeemUrl": "https://tagsheet.skillmerc.com/redeem/",
   "redeemProduct": "tagsheet",
-  "support": "kyle+tagsheet@skillmerc.com",
+  "reviewUrl": "",
+  "support": "hello@skillmerc.com",
   "accent": "indigo",
   "benchmarks": [
     {

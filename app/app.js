@@ -4,6 +4,7 @@
 // or ZIP, never while it runs.
 import config from "./config.js";
 import { createCounter } from "./count.js";
+import { offerReview } from "./review-ask.js";
 import { browserLicence } from "./licence.js";
 import { useLicence, isPro, paintStrip } from "./gate.js";
 import { mountTool } from "./tool.js";
@@ -31,7 +32,7 @@ function showTool() { proBox.hidden = true; toolBox.hidden = false; tool.paintPr
 
 $("open-pro").addEventListener("click", () => showPro());
 $("open-pro").textContent = t("licView.open");
-const tool = mountTool(toolBox, { isPro, onNeedPro: (m) => showPro(m), onFinish: () => counter.finish(), onLoad: () => counter.loaded() });
+const tool = mountTool(toolBox, { isPro, onNeedPro: (m) => showPro(m), onFinish: () => { counter.finish(); offerReview(toolBox, config); }, onLoad: () => counter.loaded() });
 paintPlan();
 const afterCheck = () => { paintPlan(); tool.paintProTags(); };
 licence.validate().then(afterCheck, afterCheck); // at most once a day; network trouble never turns Pro off

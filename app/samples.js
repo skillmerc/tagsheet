@@ -1,7 +1,6 @@
 // The two lists "Try with our stock list" and the cafe Wi-Fi cards load: real, on-topic rows we wrote, so a stranger
-// sees full sheets in the first minute. The stock list is 48 rows: two full 24-label A4 sheets. The cafe list is 20 rows,
-// one card per room and per table (a cafe prints the same guest network for every table), so the row table is as tall as
-// the cards beside it (AppSumo image 3, task 2844).
+// sees full sheets in the first minute. The stock list is 48 rows: two full 24-label A4 sheets. The cafe list is 24 rows,
+// one card per room and per table: one full sheet, and a row table as tall as the cards beside it (tasks 2844, 3006).
 const ITEMS = [
   ["Canvas tote bag, natural", "A1"], ["Canvas tote bag, black", "A1"], ["Linen tea towel, sage", "A2"], ["Linen tea towel, oat", "A2"],
   ["Stoneware mug, 350 ml", "A3"], ["Stoneware mug, 250 ml", "A3"], ["Enamel camp cup", "A4"], ["Bamboo coaster set of 4", "A4"],
@@ -30,6 +29,6 @@ export const CAFE_WIFI = [
   ["Bean There Upstairs", "cortado,cortado", "WPA", "Meeting room"],
   ["Bean There Staff", "back\\office 9", "WPA", "Kitchen"],
 ].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ["Bean There Guest", "flat-white;2024", "WPA", `Table ${n}`]),
-  [1, 2, 3, 4].map((n) => ["Bean There Garden", "oat\"milk:7", "WPA", `Garden table ${n}`]));
+  [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ["Bean There Garden", "oat\"milk:7", "WPA", `Garden table ${n}`]));
 /** A grid as tab-separated text, the same as pasting from a spreadsheet. */
 export const asTsv = (grid) => grid.map((r) => r.join("\t")).join("\n");

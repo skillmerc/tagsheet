@@ -1,7 +1,6 @@
-// Tagsheet's screen: one drop zone first ("Drop a CSV or Excel file, or paste rows"), then the table with a row check
-// column, "Code holds" (a code type, each field a column or a pattern like https://shop.com/p/{sku}), "Text on the
-// label" (up to 2 columns), a live preview of the first labels, code style, the label sheet (sheet-panel.js) and
-// Download ZIP next to Download PDF. Everything runs in this tab: no file and no row is ever sent anywhere.
+// Tagsheet's screen: one drop zone first, then the row table with its check column beside the result card (the first
+// sheet, Download PDF and ZIP), "Code holds", "Text on the label", code style, the label sheet (sheet-panel.js) and
+// saved jobs. Everything runs in this tab: no file and no row is ever sent anywhere.
 import { FREE_LIMIT, allowed } from "./gate.js";
 import { readFile, readText } from "./engine/read.js";
 import { FIELDS, TYPES, guessSpec, fillPattern } from "./engine/payload.js";
@@ -77,7 +76,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
   const problems = el("ul", "ts-problems");
   const tableWrap = el("div", "sk-table-wrap ts-table");
   const previewGrid = el("div", "ts-preview");
-  const go = el("button", "sk-btn sk-btn--primary", "Download ZIP"); go.type = "button";
+  const go = el("button", "sk-btn", "Download ZIP"); go.type = "button";
   const stop = el("button", "sk-btn", "Stop"); stop.type = "button"; stop.hidden = true;
   const more = el("button", "sk-btn sk-btn--quiet", "Make all with Pro"); more.type = "button"; more.hidden = true;
   const again = el("button", "sk-btn sk-btn--quiet", "Start over with another file"); again.type = "button";
@@ -90,7 +89,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
   };
   const panel = mountSheetPanel({ isPro, onNeedPro, getLabels: labelsToMake, done, bar, fill, stopBtn: stop, onFinish, onStyle: () => { if (checked) drawPreview(false); } });
 
-  // ---- saved jobs (Pro): mapping, style, sheet and offsets under a name; a job file; run again with a new file ----
+  // ---- saved jobs (Pro) ----
   const JOBS_PRO = { title: "Saved jobs", body: "Pro keeps this job under a name: what the codes hold, the text lines, the code style, the sheet and the printer offsets. Next week, drop the new file and every setting comes back. Your list stays here." };
   const jobName = el("input", "sk-input"); jobName.id = "ts-job-name"; jobName.placeholder = "Shelf labels, warehouse B"; jobName.maxLength = 60;
   const jobSave = el("button", "sk-btn", "Save this job (Pro)"); jobSave.type = "button";
@@ -147,9 +146,11 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     try { const j = readJobFile(await f.text()); saveJob(j); drawJobs(); applyJob(j.settings); say(`Opened ${j.name} and saved it in this browser.`, "done"); }
     catch (e) { say(e.message, "error"); }
   });
-  const exportBox = el("section", "sk-card ts-export", [el("div", "as-row", [go, panel.pdfBtn, stop, more, el("span", "as-end", [again])]), bar, done]);
-  const side = el("div", "ts-side", [settings, panel.styleCard, panel.sheetCard, panel.previewCard, el("section", "sk-card", [el("h2", "as-h", "First labels"), previewGrid]), exportBox, jobsCard]);
-  const work = el("div", "ts-work", [el("div", "ts-main", [summary, problems, tableWrap]), side]); work.hidden = true;
+  // Task 3006: the sheet and both downloads first, on the first screen once a list is in (phone: before the table).
+  const leftOut = el("p", "sk-hint"); leftOut.hidden = true;
+  const exportBox = el("section", "sk-card ts-export ts-result", [el("h2", "as-h", "First sheet"), panel.pick, panel.sheetNote, el("div", "ts-go", [panel.pdfBtn, go, stop, more]), leftOut, bar, done, panel.sheet]);
+  const side = el("div", "ts-side", [exportBox, el("section", "sk-card", [el("h2", "as-h", "First labels"), previewGrid]), settings, panel.styleCard, panel.sheetCard, jobsCard]);
+  const work = el("div", "ts-work", [el("div", "ts-main", [el("div", "ts-mainbar", [summary, again]), problems, tableWrap]), side]); work.hidden = true;
   box.append(start, work);
 
   // ---- loading ----
@@ -162,19 +163,19 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
       const find = (re, not) => t.head.find((h) => re.test(h) && !(not && not.test(h))) || "";
       const line1 = find(/name|product|title|room/i) || t.head[0];
       let line2 = find(/shelf|sku|bin|room|location/i, /name|product/i);
-      if (line2 === line1) line2 = spec.type === "wifi" ? spec.fields.ssid || "" : ""; // never the same column twice (Wi-Fi cards: room, then network)
+      if (line2 === line1) line2 = spec.type === "wifi" ? spec.fields.ssid || "" : ""; // never the same column twice
       textCols = [line1, line2];
       const id = find(/sku|code|\bid\b|asset/i); nameIn.value = id ? `{${id}}` : "";
-      nameIn.placeholder = `{${id || line1}}`; // the hint names a column this list has (a Wi-Fi list has no SKU)
+      nameIn.placeholder = `{${id || line1}}`;
       colList.textContent = ""; for (const h of t.head) { const o = el("option"); o.value = h; colList.append(o); }
       for (const [i, s] of textSel.entries()) {
         s.textContent = ""; const none = el("option", null, "Nothing"); none.value = ""; s.append(none);
         for (const h of t.head) { const o = el("option", null, h); o.value = h; s.append(o); }
         s.value = textCols[i];
       }
-      start.hidden = true; work.hidden = false; done.textContent = "";
+      start.hidden = true; work.hidden = false; done.textContent = ""; globalThis.scrollTo?.(0, 0);
       typeSel.value = spec.type; drawFields(); refresh(); drawJobs();
-      onLoad(); // count one list loaded (src/app/count.js); nothing about it is sent: no file name, size, row or column
+      onLoad(); // counts one list loaded; nothing about it is sent
       if (pendingJob) { applyJob(pendingJob); pendingJob = null; say("Same job, new rows. Check the table, then download.", "done"); }
     } catch (e) {
       dropMsg.dataset.kind = "error";
@@ -220,6 +221,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     summary.dataset.kind = checked.missing ? "error" : total === ok ? "done" : "";
     problems.textContent = "";
     for (const r of checked.rows.filter((x) => !x.ok).slice(0, 8)) problems.append(el("li", "sk-error-text", r.problems[0].text));
+    leftOut.hidden = checked.missing || total === ok; leftOut.textContent = total > ok ? `${total - ok} row${total - ok === 1 ? " is" : "s are"} left out. The Check column says why.` : "";
     drawTable(); drawPreview(); paintGo(); panel.drawSheet();
   }
   const BADGE = { empty: "Empty", duplicate: "Repeat", tooLong: "Too long", notLink: "Not a link" };
@@ -242,7 +244,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     if (!first.length) { previewGrid.append(el("p", "sk-hint", "The first labels show here once a row is ready.")); return; }
     const st = panel.printStyle();
     for (const [k, r] of first.entries()) {
-      let src; try { const m = makeMatrix(r.data, st.ecc); src = svgUrl(toSvg(m, { dark: st.dark, light: st.light, quiet: st.quiet, dots: st.dots, box: logoBox(m.size, st), logo: st.logo ? st.logoImage : null })); } catch { continue; } // the label as it prints: the chosen style, the logo on Pro
+      let src; try { const m = makeMatrix(r.data, st.ecc); src = svgUrl(toSvg(m, { dark: st.dark, light: st.light, quiet: st.quiet, dots: st.dots, box: logoBox(m.size, st), logo: st.logo ? st.logoImage : null })); } catch { continue; }
       const img = el("img"); img.width = 112; img.height = 112; img.src = src;
       const lines = textCols.filter(Boolean).map((c) => fillPattern(c, table.head, table.rows[r.index]).value).filter(Boolean);
       img.alt = `Code for row ${r.row}` + (lines.length ? `: ${lines.join(", ")}` : "");
@@ -261,7 +263,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
   }
   more.addEventListener("click", () => onNeedPro({ title: "Make every label in one go", body: `Free makes ${FREE_LIMIT} labels a batch. Your list and settings stay here: press Back to keep working, or get Pro for up to ${BATCH_CAP.toLocaleString("en-US")} a batch.` }));
 
-  // ---- export (signature moment: the done line lands once every code is read back) ----
+  // ---- export ----
   go.addEventListener("click", async () => {
     const pro = isPro(), make = rowsToMake(checked, pro);
     if (!make.idxs.length) return;
@@ -272,7 +274,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
         onProgress: (n, total) => { fill.style.width = `${Math.round((n / total) * 100)}%`; done.textContent = `Making label ${n} of ${total}...`; } });
       const url = URL.createObjectURL(new Blob(out.parts, { type: "application/zip" }));
       const a = el("a"); a.href = url; a.download = `tagsheet-${out.results.length}-labels.zip`; document.body.append(a); a.click(); a.remove();
-      onFinish(); // count one finished export after the ZIP is handed to the browser (src/app/count.js); nothing about it is sent
+      onFinish(); // counts one finished export; nothing about it is sent
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       done.textContent = out.failed ? `${out.results.length.toLocaleString("en-US")} labels. ${out.failed} did not read back: see the check column in codes.csv.` : `${out.results.length.toLocaleString("en-US")} labels. Every code checked. Your list never left your computer.`;
       done.dataset.kind = out.failed ? "error" : "done";
@@ -283,7 +285,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     } finally { go.disabled = false; stop.hidden = true; bar.hidden = true; aborter = null; paintGo(); }
   });
   stop.addEventListener("click", () => aborter?.abort());
-  // Pro tags ("(Pro)" on buttons and labels) show only on Free: on Pro they would just be noise.
+  // "(Pro)" tags show only on Free.
   const proTagged = [...box.querySelectorAll("button, label, option")].filter((n) => n.children.length === 0 && n.textContent.endsWith(PRO_SUFFIX));
   for (const n of proTagged) n.dataset.proBase = n.textContent.slice(0, -PRO_SUFFIX.length);
   function paintProTags() { const pro = isPro(); for (const n of proTagged) n.textContent = proTag(n.dataset.proBase, pro); }

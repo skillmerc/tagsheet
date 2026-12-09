@@ -77,6 +77,10 @@ export const STRINGS = {
   "tool.copyBlocked": "Your browser blocked copying. Select the clean list and copy it yourself.",
   "tool.sample": "Try a sample",
   "tool.sampleText": "Lagos\nlisbon\n  Lisbon \n\nNairobi\nOsaka\nlagos",
+
+  "review.ask": "An honest review of {name} on AppSumo helps other people decide.",
+  "review.go": "Write a review",
+  "review.no": "No thanks",
 };
 
 export function t(key, vars = {}) {

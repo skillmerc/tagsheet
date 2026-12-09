@@ -16,6 +16,8 @@ body { margin: 0; }
 .as-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .as-row--fill .sk-input { flex: 1 1 200px; min-width: 0; }
 .as-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--sk-text-muted); }
+.as-review { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 12px 0 0; font-size: 14px; color: var(--sk-text-muted); }
+.as-review__text { flex: 1 1 220px; min-width: 0; }
 .as-msg { margin: 0; min-height: 1.4em; font-size: 14px; color: var(--sk-text-muted); }
 .as-msg[data-kind="done"] { color: var(--sk-success); font-weight: 600; }
 .as-msg[data-kind="error"] { color: var(--sk-danger); }
@@ -51,8 +53,16 @@ body { margin: 0; }
 .ts-label figcaption { display: grid; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
 .ts-label figcaption span:first-child { font-weight: 600; }
 .ts-export .sk-progress__track { margin-top: 10px; }
+.ts-result { display: grid; gap: 10px; }
+.ts-result .as-h, .ts-result .sk-hint, .ts-result .as-msg { margin: 0; }
+.ts-result .as-msg:empty { display: none; }
+.ts-go { display: grid; gap: 8px; }
+.ts-go .sk-btn { width: 100%; justify-content: center; }
+.ts-result .ts-sheet { max-width: min(300px, calc((100vh - 400px) * 0.7)); min-width: 180px; }
+.ts-mainbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+.ts-mainbar .as-msg { margin: 0; }
 @keyframes ts-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@media (max-width: 900px) { .ts-work { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .ts-work { grid-template-columns: 1fr; } .ts-side { display: contents; } .ts-result { order: -1; } .ts-table { max-height: 50vh; } }
 /* Two columns: the row table stays in view while the long settings column scrolls beside it (task 2835). */
 @media (min-width: 901px) { .ts-main { position: sticky; top: 16px; } .ts-table { max-height: calc(100vh - 120px); } }
 .as-main:has(.ts-work:not([hidden])) { max-width: 1240px; } /* the row table gets the room once a list is in */

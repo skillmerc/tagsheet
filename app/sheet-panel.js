@@ -1,8 +1,7 @@
 // The label sheet side of the screen: code style (colours with a contrast check, error correction, quiet zone,
 // dots, centre logo for Pro), the sheet (8 layouts or a custom grid, start at label N for Pro, X and Y offset in
-// 0.1 mm, test page, offsets saved per printer for Pro) and the live sheet preview. Download PDF sits next to
-// Download ZIP. Signature moment: on export the labels drop onto the sheet one row at a time (about 200 ms a row,
-// none under reduce motion) and the quiet line lands: "N labels, M sheets. Every code checked. Your list never left your computer."
+// 0.1 mm, test page, offsets saved per printer for Pro), the sheet drawing and Download PDF (tool.js places both).
+// Signature moment: on export the labels drop onto the sheet a row at a time and the quiet Done line lands.
 import { allowed } from "./gate.js";
 import { LAYOUTS, PAPER, layoutById, customLayout, labelRect, labelParts, clampOffset, sheetsFor, makeTestPagePdf, loadCalibration, saveCalibration } from "./engine/sheet.js";
 import { checkStyle, effectiveStyle, logoBox, DEFAULT_STYLE } from "./engine/style.js";
@@ -91,7 +90,8 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
   const saveBtn = el("button", "sk-btn sk-btn--quiet", "Save for this printer (Pro)"); saveBtn.type = "button";
   const testBtn = el("button", "sk-btn", "Print a test page"); testBtn.type = "button";
   const sheetMsg = el("p", "as-msg"); sheetMsg.setAttribute("role", "status");
-  const sheetCard = el("section", "sk-card ts-settings", [el("h2", "as-h", "Label sheet"), field("ts-layout", "Sheet", layoutSel), layoutHint, custBox,
+  const pick = el("div", "ts-settings", [field("ts-layout", "Sheet", layoutSel), layoutHint, custBox]); // in the result card (task 3006)
+  const sheetCard = el("section", "sk-card ts-settings", [el("h2", "as-h", "Label sheet"),
     el("div", "as-row", [field("ts-start", "Start at label (Pro)", startIn), field("ts-offx", "Move right (mm)", offX), field("ts-offy", "Move down (mm)", offY)]),
     el("p", "sk-hint", "Print the test page on plain paper and hold it to a label sheet. Move by 0.1 mm until the crosses sit on the corners."),
     el("div", "as-row", [testBtn]), el("div", "as-row", [field("ts-printer", "Printer name", printer), field("ts-saved", "Use saved", savedSel), saveBtn]), sheetMsg]);
@@ -119,7 +119,6 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
   // ---- sheet preview ----
   const sheet = el("div", "ts-sheet"); sheet.setAttribute("role", "img");
   const sheetNote = el("p", "sk-hint");
-  const previewCard = el("section", "sk-card", [el("h2", "as-h", "First sheet"), sheet, sheetNote]);
   function drawSheet(animate = false) {
     let lay; try { lay = layout(); if (sheetMsg.dataset.kind === "error") { sheetMsg.textContent = ""; sheetMsg.dataset.kind = ""; } } catch (e) { sheetMsg.textContent = e.message; sheetMsg.dataset.kind = "error"; return; }
     const count = getLabels().length, cells = previewCells(lay, count, startAt()), [pw, ph] = PAPER[lay.paper];
@@ -179,7 +178,7 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
       const out = await runExport("pdf", { labels, opts: { layout: lay, offset: offset(), startAt: start, style } }, { signal: pdfAborter.signal,
         onProgress: (n, t, text) => { fill.style.width = `${Math.round((n / t) * 100)}%`; if (text) done.textContent = text; } });
       save(out.bytes, `tagsheet-${labels.length}-labels-${lay.id}.pdf`, "application/pdf");
-      onFinish(); // count one finished export after the PDF is handed to the browser (src/app/count.js); nothing about it is sent
+      onFinish(); // counts one finished export; nothing about it is sent
       drawSheet(true);
       const failed = out.failed;
       done.textContent = doneLine(labels.length, out.pages, failed); done.dataset.kind = failed ? "error" : "done";
@@ -213,5 +212,5 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
   const printStyle = () => effectiveStyle({ ...getStyle(), ...(allowed(isPro(), "logo") ? {} : { logo: false, logoImage: null }) });
 
   fillSaved(); paintStyle();
-  return { styleCard, sheetCard, previewCard, pdfBtn, drawSheet, getStyle, printStyle, getSettings, applySettings };
+  return { styleCard, sheetCard, pick, sheet, sheetNote, pdfBtn, drawSheet, getStyle, printStyle, getSettings, applySettings };
 }
