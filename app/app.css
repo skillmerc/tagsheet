@@ -61,10 +61,14 @@ body { margin: 0; }
 .ts-result .ts-sheet { max-width: min(300px, calc((100vh - 400px) * 0.7)); min-width: 180px; }
 .ts-mainbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
 .ts-mainbar .as-msg { margin: 0; }
+.ts-readbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 14px; }
+.ts-readbar .sk-field { flex-direction: row; align-items: center; gap: 8px; }
+.ts-read { margin: 0; }
+.ts-read:empty { display: none; }
 @keyframes ts-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 900px) { .ts-work { grid-template-columns: 1fr; } .ts-side { display: contents; } .ts-result { order: -1; } .ts-table { max-height: 50vh; } }
 /* Two columns: the row table stays in view while the long settings column scrolls beside it (task 2835). */
-@media (min-width: 901px) { .ts-main { position: sticky; top: 16px; } .ts-table { max-height: calc(100vh - 120px); } }
+@media (min-width: 901px) { .ts-main { position: sticky; top: 16px; display: flex; flex-direction: column; max-height: calc(100vh - 32px); } .ts-table { flex: 1 1 auto; min-height: 0; max-height: calc(100vh - 170px); } }
 .as-main:has(.ts-work:not([hidden])) { max-width: 1240px; } /* the row table gets the room once a list is in */
 @media (prefers-reduced-motion: reduce) { .ts-label { animation: none; } }
 

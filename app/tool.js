@@ -2,9 +2,9 @@
 // sheet, Download PDF and ZIP), "Code holds", "Text on the label", code style, the label sheet (sheet-panel.js) and
 // saved jobs. Everything runs in this tab: no file and no row is ever sent anywhere.
 import { FREE_LIMIT, allowed } from "./gate.js";
-import { readFile, readText } from "./engine/read.js";
+import { readFile, readText, pickTable, headNote } from "./engine/read.js";
 import { FIELDS, TYPES, guessSpec, fillPattern } from "./engine/payload.js";
-import { checkRows } from "./engine/check.js";
+import { checkRows, WORDS } from "./engine/check.js";
 import { makeMatrix, toSvg, PNG_SIZES } from "./engine/qr.js";
 import { rowsToMake, BATCH_CAP } from "./engine/export.js";
 import { runExport } from "./export-client.js";
@@ -73,6 +73,13 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     el("div", "sk-field", [lab("ts-name", "File names: a column or a pattern (the row number goes in front)"), nameIn]),
   ]);
   const summary = status("as-msg ts-summary");
+  // Task 3010: which tab (only with more than one), whether the first row is column names, and one quiet line on what was read.
+  const tabSel = el("select", "sk-select"); tabSel.id = "ts-tab";
+  const tabField = el("div", "sk-field", [lab("ts-tab", "Tab"), tabSel]);
+  const headBox = el("input"); headBox.type = "checkbox"; headBox.id = "ts-head";
+  const readNote = status("sk-hint ts-read");
+  const rowIn = el("input", "sk-input sk-input--num"); rowIn.type = "number"; rowIn.min = "1"; rowIn.step = "1"; rowIn.id = "ts-row";
+  const readBar = el("div", "ts-readbar", [tabField, el("div", "sk-field", [lab("ts-row", "Start at row"), rowIn]), el("label", "sk-check", [headBox, "First row is column names"])]);
   const problems = el("ul", "ts-problems");
   const tableWrap = el("div", "sk-table-wrap ts-table");
   const previewGrid = el("div", "ts-preview");
@@ -150,7 +157,7 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
   const leftOut = el("p", "sk-hint"); leftOut.hidden = true;
   const exportBox = el("section", "sk-card ts-export ts-result", [el("h2", "as-h", "First sheet"), panel.pick, panel.sheetNote, el("div", "ts-go", [panel.pdfBtn, go, stop, more]), leftOut, bar, done, panel.sheet]);
   const side = el("div", "ts-side", [exportBox, el("section", "sk-card", [el("h2", "as-h", "First labels"), previewGrid]), settings, panel.styleCard, panel.sheetCard, jobsCard]);
-  const work = el("div", "ts-work", [el("div", "ts-main", [el("div", "ts-mainbar", [summary, again]), problems, tableWrap]), side]); work.hidden = true;
+  const work = el("div", "ts-work", [el("div", "ts-main", [el("div", "ts-mainbar", [summary, again]), readBar, readNote, problems, tableWrap]), side]); work.hidden = true;
   box.append(start, work);
 
   // ---- loading ----
@@ -159,22 +166,11 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     try {
       const t = await getTable();
       if (!t.head.length || !t.rows.length) { dropMsg.textContent = `Nothing to label in ${what}: it needs a header row and at least one row under it.`; dropMsg.dataset.kind = "error"; return; }
-      table = t; spec = previewSpec(t);
-      const find = (re, not) => t.head.find((h) => re.test(h) && !(not && not.test(h))) || "";
-      const line1 = find(/name|product|title|room/i) || t.head[0];
-      let line2 = find(/shelf|sku|bin|room|location/i, /name|product/i);
-      if (line2 === line1) line2 = spec.type === "wifi" ? spec.fields.ssid || "" : ""; // never the same column twice
-      textCols = [line1, line2];
-      const id = find(/sku|code|\bid\b|asset/i); nameIn.value = id ? `{${id}}` : "";
-      nameIn.placeholder = `{${id || line1}}`;
-      colList.textContent = ""; for (const h of t.head) { const o = el("option"); o.value = h; colList.append(o); }
-      for (const [i, s] of textSel.entries()) {
-        s.textContent = ""; const none = el("option", null, "Nothing"); none.value = ""; s.append(none);
-        for (const h of t.head) { const o = el("option", null, h); o.value = h; s.append(o); }
-        s.value = textCols[i];
-      }
+      tabSel.textContent = ""; for (const [i, n] of t.book.tabs.entries()) { const o = el("option", null, n); o.value = String(i); tabSel.append(o); }
+      tabField.hidden = t.book.tabs.length < 2;
+      useTable(t);
       start.hidden = true; work.hidden = false; done.textContent = ""; globalThis.scrollTo?.(0, 0);
-      typeSel.value = spec.type; drawFields(); refresh(); drawJobs();
+      drawJobs();
       onLoad(); // counts one list loaded; nothing about it is sent
       if (pendingJob) { applyJob(pendingJob); pendingJob = null; say("Same job, new rows. Check the table, then download.", "done"); }
     } catch (e) {
@@ -182,6 +178,28 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
       dropMsg.textContent = e.message === "old-xls" ? "That is an old Excel file (.xls). In Excel choose File, Save As, Excel Workbook (.xlsx), then drop it here again." : "That file could not be read. Save it as CSV or Excel Workbook (.xlsx) and try again.";
     }
   }
+  /** Show a table: at load, and again when the tab or "First row is column names" changes (the column names change, so the guesses are made again). */
+  function useTable(t) {
+    aborter?.abort(); table = t; spec = previewSpec(t);
+    tabSel.value = String(t.book.tab); headBox.checked = t.named; rowIn.value = String(t.skipped + 1);
+    const find = (re, not) => t.head.find((h) => re.test(h) && !(not && not.test(h))) || "";
+    const line1 = find(/name|product|title|room/i) || t.head[0] || "";
+    let line2 = find(/shelf|sku|bin|room|location/i, /name|product/i);
+    if (line2 === line1) line2 = spec.type === "wifi" ? spec.fields.ssid || "" : ""; // never the same column twice
+    textCols = [line1, line2];
+    const id = find(/sku|code|\bid\b|asset/i); nameIn.value = id ? `{${id}}` : "";
+    nameIn.placeholder = `{${id || line1}}`;
+    colList.textContent = ""; for (const h of t.head) { const o = el("option"); o.value = h; colList.append(o); }
+    for (const [i, s] of textSel.entries()) {
+      s.textContent = ""; const none = el("option", null, "Nothing"); none.value = ""; s.append(none);
+      for (const h of t.head) { const o = el("option", null, h); o.value = h; s.append(o); }
+      s.value = textCols[i];
+    }
+    typeSel.value = spec.type; drawFields(); refresh();
+  }
+  tabSel.addEventListener("change", () => useTable(pickTable(table.book, { tab: Number(tabSel.value) })));
+  headBox.addEventListener("change", () => useTable(pickTable(table.book, { header: headBox.checked, at: table.skipped })));
+  rowIn.addEventListener("change", () => useTable(pickTable(table.book, { header: headBox.checked, at: Math.max(1, Math.floor(Number(rowIn.value)) || 1) - 1 })));
   const loadBytes = (f) => load(async () => readFile(new Uint8Array(await f.arrayBuffer()), f.name), f.name);
   pick.addEventListener("click", () => file.click());
   file.addEventListener("change", () => { if (file.files[0]) loadBytes(file.files[0]); file.value = ""; });
@@ -217,8 +235,9 @@ export function mountTool(box, { isPro, onNeedPro, onFinish = () => {}, onLoad =
     if (!table) return;
     checked = checkRows(table, spec, { sizeMm: Math.max(10, Number(sizeIn.value) || 20) });
     const { total, ok } = checked.counts;
-    summary.textContent = checked.missing || `${ok} of ${total} rows ready for a label.` + (total > ok ? ` ${total - ok} need a look.` : " Every row checked.");
-    summary.dataset.kind = checked.missing ? "error" : total === ok ? "done" : "";
+    summary.textContent = checked.missing || (total ? WORDS.summary(checked.counts) : "No rows to label here.");
+    readNote.textContent = [headNote(table), checked.counts.blank ? WORDS.blank(checked.counts.blank) : ""].filter(Boolean).join(" ");
+    summary.dataset.kind = checked.missing ? "error" : total && total === ok ? "done" : "";
     problems.textContent = "";
     for (const r of checked.rows.filter((x) => !x.ok).slice(0, 8)) problems.append(el("li", "sk-error-text", r.problems[0].text));
     leftOut.hidden = checked.missing || total === ok; leftOut.textContent = total > ok ? `${total - ok} row${total - ok === 1 ? " is" : "s are"} left out. The Check column says why.` : "";

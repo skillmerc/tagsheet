@@ -1,5 +1,5 @@
 // Rows in: CSV, TSV or pasted rows (text) and XLSX (bytes). Every cell stays text exactly as written, so a SKU like
-// 00123 keeps its zeros. The first row with anything in it is the header row. Runs the same in the browser and in Node
+// 00123 keeps its zeros. The header row is found, not assumed (headerRow, looksLikeData). Runs the same in the browser and in Node
 // (XLSX parts are inflated with DecompressionStream, which both have). Rowrecipe's reader was too tied to its own
 // engine and SheetJS (over this product's code budget), so this is a focused reader for label lists.
 
@@ -31,24 +31,62 @@ export function parseDelimited(text, delim = detectDelimiter(text)) {
   return rows;
 }
 
-/** A grid to { head, rows, firstRow }: head names (blank or repeated names made unique), rows as arrays of text.
- * firstRow is the spreadsheet row number of rows[0], so messages can say "Row 14" the way the buyer's file does. */
-export function toTable(grid) {
-  let h = 0; while (h < grid.length && !grid[h].some((c) => String(c ?? "").trim())) h++;
-  if (h >= grid.length) return { head: [], rows: [], firstRow: 2 };
-  const width = Math.max(...grid.slice(h).map((r) => r.length));
-  const seen = new Map();
-  const head = Array.from({ length: width }, (_, i) => {
-    let n = String(grid[h][i] ?? "").trim() || `Column ${i + 1}`;
-    const k = n.toLowerCase(); const c = (seen.get(k) || 0) + 1; seen.set(k, c);
-    return c > 1 ? `${n} ${c}` : n;
-  });
-  let rows = grid.slice(h + 1).map((r) => Array.from({ length: width }, (_, i) => String(r[i] ?? "")));
-  while (rows.length && rows[rows.length - 1].every((c) => !c.trim())) rows.pop(); // trailing blank lines are not rows
-  return { head, rows, firstRow: h + 2 };
+const full = (c) => !!String(c ?? "").trim();
+const filled = (r) => (r || []).filter(full).length;
+const kind = (c) => { const s = String(c ?? "").trim(); return /^(https?:\/\/|www\.)\S+$/i.test(s) ? "l" : /^[\d\s.,-]*\d[\d\s.,-]*$/.test(s) ? "n" : ""; };
+
+/** Index of the row that holds the column names, or -1. Blank rows are passed over, and so is a row with one filled
+ * cell when a row soon after it is wider: that is a title ("Stock list December 2026"), not column names. */
+export function headerRow(grid) {
+  for (let h = 0; h < grid.length; h++) {
+    const n = filled(grid[h]);
+    if (n > 1 || (n === 1 && !grid.slice(h + 1, h + 21).some((r) => filled(r) > 1))) return h;
+  }
+  return -1;
 }
 
-export const readText = (text) => toTable(parseDelimited(text));
+/** True when row h reads like a row of the list, not column names: one of its cells is a number or a link, and so is
+ * every filled cell under it in that column (a 13-digit barcode above more barcodes). */
+export function looksLikeData(grid, h) {
+  const below = grid.slice(h + 1, h + 21).filter(filled);
+  return (grid[h] || []).some((c, i) => { const k = kind(c); return k && below.every((r) => !full(r[i]) || kind(r[i]) === k) && (!below.length || below.some((r) => full(r[i]))); });
+}
+
+/** A grid to { head, rows, firstRow, named, skipped }: head names (trimmed; blank ones "Column 3", a repeated one
+ * "Notes (2)"), rows as arrays of text. header true or false says whether the header row holds column names; left out,
+ * looksLikeData decides. named is that answer, skipped the rows passed over above the header row, and firstRow the
+ * spreadsheet row number of rows[0], so messages can say "Row 14" the way the buyer's file does. */
+export function toTable(grid, { header, at } = {}) {
+  const h = at == null ? headerRow(grid) : Math.min(at, grid.length - 1); // at: the row the person picked on the screen
+  if (h < 0) return { head: [], rows: [], firstRow: 2, named: true, skipped: 0 };
+  const named = header ?? !looksLikeData(grid, h), from = h + (named ? 1 : 0);
+  const width = Math.max(...grid.slice(h).map((r) => { let i = r.length; while (i && !full(r[i - 1])) i--; return i; })); // an empty, unnamed last column is not a column
+  const seen = new Map();
+  const head = Array.from({ length: width }, (_, i) => {
+    const n = (named && String(grid[h][i] ?? "").trim()) || `Column ${i + 1}`;
+    const k = n.toLowerCase(); const c = (seen.get(k) || 0) + 1; seen.set(k, c);
+    return c > 1 ? `${n} (${c})` : n;
+  });
+  const rows = grid.slice(from).map((r) => Array.from({ length: width }, (_, i) => String(r[i] ?? "")));
+  while (rows.length && !filled(rows[rows.length - 1])) rows.pop(); // trailing blank lines are not rows
+  return { head, rows, firstRow: from + 1, named, skipped: h };
+}
+
+/** The quiet line under the count: what was done about the header row. "" when row 1 simply held the column names. */
+export function headNote(t) {
+  const n = t.firstRow - (t.named ? 1 : 0), k = t.skipped;
+  const above = k ? (k === 1 ? " The row above it was skipped." : ` The ${k} rows above it were skipped.`) : "";
+  if (!t.named) return `Row ${n} is read as a row of your list, so it gets a label too. The columns are called Column 1, Column 2 and so on.${above}`;
+  return k ? `Column names taken from row ${n}.${above}` : "";
+}
+
+/** One tab of a book = { tabs: [names], grids, tab } as a table. The table carries the book, so the screen can switch
+ * tab or flip "First row is column names" without reading the file again. */
+export function pickTable(book, { tab = book.tab, header, at } = {}) {
+  return Object.assign(toTable(book.grids[tab], { header, at }), { book: { ...book, tab } });
+}
+
+export const readText = (text) => pickTable({ tabs: [""], grids: [parseDelimited(text)], tab: 0 });
 
 // ---- XLSX ----
 const td = new TextDecoder();
@@ -85,49 +123,73 @@ export async function unzip(buf) {
 const colIndex = (ref) => { let n = 0; for (const ch of ref.replace(/\d+$/, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
 const texts = (xml) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unxml(m[1])).join("");
 
-/** Number formats that pad with zeros (custom "00000"): style index -> width. */
-function zeroPadStyles(stylesXml) {
+/** Per cell style, from styles.xml: pad is the width of a zero-padding format ("00000"), date is 1 for a date format
+ * (built-in ids 14 to 22 and 45 to 47, or a custom code with d, m, y, h or s outside quotes and brackets), 2 when it
+ * also shows a time. */
+function cellStyles(stylesXml) {
   if (!stylesXml) return [];
   const fmts = new Map([...stylesXml.matchAll(/<numFmt\s[^>]*numFmtId="(\d+)"[^>]*formatCode="([^"]*)"/g)].map((m) => [m[1], unxml(m[2])]));
   const xfs = (stylesXml.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/) || [])[1] || "";
   return [...xfs.matchAll(/<xf\s([^>]*?)\/?>/g)].map((m) => {
-    const id = (m[1].match(/numFmtId="(\d+)"/) || [])[1]; const code = fmts.get(id) || "";
-    return /^0+$/.test(code) ? code.length : 0;
+    const id = (m[1].match(/numFmtId="(\d+)"/) || [])[1], n = Number(id), code = fmts.get(id) || "";
+    const bare = code.replace(/"[^"]*"|\[[^\]]*\]|\\.|general/gi, "");
+    const date = (n >= 14 && n <= 17) || /[dmy]/i.test(bare) ? (n === 22 || /h/i.test(bare) ? 2 : 1) : (n >= 18 && n <= 22) || (n >= 45 && n <= 47) || /[hs]/i.test(bare) ? 2 : 0;
+    return { pad: /^0+$/.test(code) ? code.length : 0, date };
   });
 }
 
-/** The first worksheet of an XLSX as a table. Text cells as written (zeros kept), numbers as Excel stores them,
- * numbers shown with a zero-padding format ("00000") padded the same way. */
-export async function readXlsx(bytes) {
-  const files = await unzip(bytes);
-  const get = (n) => (files.has(n) ? td.decode(files.get(n)) : "");
-  const wb = get("xl/workbook.xml"), rels = get("xl/_rels/workbook.xml.rels");
-  const firstSheet = (wb.match(/<sheet\s[^>]*r:id="([^"]+)"/) || [])[1];
-  let target = firstSheet && (rels.match(new RegExp(`<Relationship[^>]*Id="${firstSheet}"[^>]*Target="([^"]+)"`)) || rels.match(new RegExp(`<Relationship[^>]*Target="([^"]+)"[^>]*Id="${firstSheet}"`)) || [])[1];
-  if (target) target = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\.\//, "");
-  if (!target || !files.has(target)) target = [...files.keys()].filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
-  if (!target) throw new Error("no sheet");
-  const shared = [...get("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]));
-  const pads = zeroPadStyles(get("xl/styles.xml"));
+/** An Excel date serial as text: 45800 is 2025-05-23, 45800.5 with a time format 2025-05-23 12:00, 0.25 is 06:00. */
+export function dateText(v, clock) {
+  const iso = new Date(Math.round((v - 25569) * 864e5)).toISOString(), t = iso.slice(11, 16);
+  return v < 1 ? t : iso.slice(0, 10) + (clock && v % 1 ? " " + t : "");
+}
+
+function sheetGrid(xml, shared, styles, epoch) {
   const grid = [];
-  for (const rm of get(target).matchAll(/<row\s([^>]*)>([\s\S]*?)<\/row>|<row\s([^>]*)\/>/g)) {
+  for (const rm of xml.matchAll(/<row\s([^>]*)>([\s\S]*?)<\/row>|<row\s([^>]*)\/>/g)) {
     const r = Number(((rm[1] || rm[3]).match(/\br="(\d+)"/) || [])[1]) - 1;
     const row = (grid[r] = []);
     for (const cm of (rm[2] || "").matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const attrs = cm[1], inner = cm[2] || "";
       const ref = (attrs.match(/\br="([A-Z]+\d+)"/) || [])[1]; if (!ref) continue;
-      const t = (attrs.match(/\bt="(\w+)"/) || [])[1], s = Number((attrs.match(/\bs="(\d+)"/) || [])[1] || 0);
+      const t = (attrs.match(/\bt="(\w+)"/) || [])[1], st = styles[Number((attrs.match(/\bs="(\d+)"/) || [])[1] || 0)];
       const v = unxml((inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1] ?? "");
       let val = "";
       if (t === "s") val = shared[Number(v)] ?? "";
       else if (t === "inlineStr") val = texts(inner);
       else if (t === "b") val = v === "1" ? "TRUE" : "FALSE";
-      else { val = v; if (!t && pads[s] && /^\d+$/.test(v)) val = v.padStart(pads[s], "0"); }
+      else {
+        val = v;
+        if (!t && st?.pad && /^\d+$/.test(v)) val = v.padStart(st.pad, "0");
+        else if ((!t || t === "n") && st?.date && /^\d+(\.\d+)?$/.test(v) && v < 2958466) val = dateText(Number(v) + epoch, st.date > 1);
+      }
       row[colIndex(ref)] = val;
     }
   }
   for (let i = 0; i < grid.length; i++) grid[i] ??= [];
-  return toTable(grid);
+  return grid;
+}
+
+/** An XLSX as a table. Every tab is read and the one with the most filled rows is the table (table.book has the tab
+ * names and the other tabs for pickTable). Text cells as written (zeros kept), numbers as Excel stores them, numbers
+ * shown with a zero-padding format ("00000") padded the same way, date cells as YYYY-MM-DD. */
+export async function readXlsx(bytes) {
+  const files = await unzip(bytes);
+  const get = (n) => (files.has(n) ? td.decode(files.get(n)) : "");
+  const wb = get("xl/workbook.xml");
+  const attr = (tag, name) => unxml((tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1] ?? "");
+  const targets = new Map([...get("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\s[^>]*>/g)].map((m) => [attr(m[0], "Id"), attr(m[0], "Target")]));
+  let sheets = [...wb.matchAll(/<sheet\s[^>]*>/g)].map((m) => {
+    const t = targets.get(attr(m[0], "r:id")) || "";
+    return { name: attr(m[0], "name"), off: !!attr(m[0], "state"), file: t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, "") };
+  }).filter((x) => files.has(x.file));
+  if (!sheets.length) sheets = [...files.keys()].filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort().slice(0, 1).map((file) => ({ name: "", file }));
+  if (!sheets.length) throw new Error("no sheet");
+  const shared = [...get("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]));
+  const styles = cellStyles(get("xl/styles.xml")), epoch = /date1904="(1|true)"/.test(wb) ? 1462 : 0;
+  const grids = sheets.map((x) => sheetGrid(get(x.file), shared, styles, epoch));
+  const counts = grids.map((g, i) => (sheets[i].off ? -1 : g.filter(filled).length)); // a hidden tab is listed but never opens first
+  return pickTable({ tabs: sheets.map((x) => x.name), grids, tab: counts.indexOf(Math.max(...counts)) });
 }
 
 /** Bytes of a dropped file to a table: XLSX by its first bytes, else text (UTF-8, or Windows-1252 when not UTF-8). */
