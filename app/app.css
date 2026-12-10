@@ -29,6 +29,7 @@ body { margin: 0; }
 .as-h3 { margin: 16px 0 8px; font-size: 15px; }
 .as-card { margin-bottom: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .as-card p { margin: 0; line-height: 1.45; }
+.as-bar + .sk-notice { margin-bottom: 16px; }
 .as-compare { margin: 0; padding-left: 18px; line-height: 1.5; }
 .as-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; padding: 16px 24px; border-top: 1px solid var(--sk-line); font-size: 13px; color: var(--sk-text-muted); }
 .as-foot a { color: var(--sk-text-muted); }
@@ -101,3 +102,11 @@ body { margin: 0; }
 .ts-job__btns .sk-btn, .ts-undo { padding: 4px 10px; min-height: 0; }
 .ts-cell--drop { animation: ts-drop 200ms var(--sk-ease) both; }
 @media (prefers-reduced-motion: reduce) { .ts-cell--drop { animation: none; } }
+
+/* Task 3031: the account card (kit fields and buttons; only the layout here) */
+.as-account__form { display: flex; flex-direction: column; gap: 12px; }
+.as-account__actions { justify-content: flex-start; gap: 10px 18px; }
+.as-account__link { color: var(--sk-text); font-size: 14px; }
+.as-account__who { font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .as-account__form .sk-btn--primary { width: 100%; } }
+#open-signin[hidden] { display: none; }

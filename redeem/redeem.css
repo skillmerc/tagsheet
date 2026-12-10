@@ -5,6 +5,10 @@
 .rd-code { text-transform: uppercase; }
 .rd-actions { margin: 4px 0 0; }
 .rd-form .sk-hint[data-error] { color: var(--sk-danger); }
+.rd-form .sk-hint a + a { margin-left: 12px; }
+/* Task 3060: a link never splits across lines, and an error scrolled into view keeps 16 px clear of the screen edge (CI 48433712311: at 320 "Password page" wrapped and the message ended at the screen's last pixel). */
+.rd-form .sk-hint a { white-space: nowrap; }
+.rd-form .sk-hint[data-error] { scroll-margin: 16px; }
 .rd-list { margin: 0 0 28px; padding-left: 20px; line-height: 1.55; color: var(--sk-text-muted); }
 .rd-list li + li { margin-top: 8px; }
 .rd-closed { margin: 0 0 32px; }

@@ -39,6 +39,7 @@ export default {
   "appUrl": "https://tagsheet.skillmerc.com/app/",
   "redeemUrl": "https://tagsheet.skillmerc.com/redeem/",
   "redeemProduct": "tagsheet",
+  "accounts": true,
   "reviewUrl": "",
   "support": "hello@skillmerc.com",
   "accent": "indigo",
@@ -119,11 +120,11 @@ export default {
     },
     {
       "q": "What does it not do?",
-      "a": "No editable codes, scan tracking or short links, no barcodes, no thermal roll printers or direct printing, no Google Sheets sign-in and no accounts."
+      "a": "No editable codes, scan tracking or short links, no barcodes, no thermal roll printers or direct printing, and no Google Sheets sign-in. Free needs no account."
     },
     {
       "q": "I bought it on AppSumo. Where do I start?",
-      "a": "Redeem your code on the redeem page, then open the app in the same browser. One code works on up to 5 browsers."
+      "a": "Redeem your code on the redeem page with your name, email and a password. In any other browser, press Sign in with that email and password. One code covers 5 browsers."
     }
   ]
 };
