@@ -41,6 +41,6 @@ if (account) $("open-signin").addEventListener("click", showSignIn);
 $("open-pro").textContent = t("licView.open");
 const tool = mountTool(toolBox, { isPro, onNeedPro: (m) => showPro(m), onFinish: () => { counter.finish(); offerReview(toolBox, config); }, onLoad: () => counter.loaded() });
 paintPlan();
-if (account && location.hash === "#signin") showSignIn(); // the redeem page's "Open and sign in" link
+if (account && location.hash === "#signin") { history.replaceState(null, "", location.pathname + location.search); showSignIn(); } // the redeem page's "Open and sign in" link
 const afterCheck = () => { paintPlan(); tool.paintProTags(); };
 licence.validate().then(afterCheck, afterCheck); // at most once a day; network trouble never turns Pro off
