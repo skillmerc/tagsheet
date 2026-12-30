@@ -1,9 +1,4 @@
-// Rows in: CSV, TSV or pasted rows (text) and XLSX (bytes). Every cell stays text exactly as written, so a SKU like
-// 00123 keeps its zeros. The header row is found, not assumed (headerRow, looksLikeData). Runs the same in the browser and in Node
-// (XLSX parts are inflated with DecompressionStream, which both have). Rowrecipe's reader was too tied to its own
-// engine and SheetJS (over this product's code budget), so this is a focused reader for label lists.
 
-/** Which separator a pasted or dropped text uses: tab, semicolon or comma, from the first lines. */
 export function detectDelimiter(text) {
   const head = String(text).split(/\r?\n/).filter((l) => l.trim()).slice(0, 5).join("\n");
   const count = (ch) => head.split(ch).length - 1;
@@ -13,7 +8,6 @@ export function detectDelimiter(text) {
   return ",";
 }
 
-/** Split delimited text into a grid of strings (quotes per RFC 4180, "" inside quotes is one quote). */
 export function parseDelimited(text, delim = detectDelimiter(text)) {
   const s = String(text ?? "").replace(/^\uFEFF/, "");
   const rows = []; let row = [], cell = "", q = false;
@@ -35,8 +29,6 @@ const full = (c) => !!String(c ?? "").trim();
 const filled = (r) => (r || []).filter(full).length;
 const kind = (c) => { const s = String(c ?? "").trim(); return /^(https?:\/\/|www\.)\S+$/i.test(s) ? "l" : /^[\d\s.,-]*\d[\d\s.,-]*$/.test(s) ? "n" : ""; };
 
-/** Index of the row that holds the column names, or -1. Blank rows are passed over, and so is a row with one filled
- * cell when a row soon after it is wider: that is a title ("Stock list December 2026"), not column names. */
 export function headerRow(grid) {
   for (let h = 0; h < grid.length; h++) {
     const n = filled(grid[h]);
@@ -45,25 +37,19 @@ export function headerRow(grid) {
   return -1;
 }
 
-/** True when row h reads like a row of the list, not column names: one of its cells is a number or a link, and so is
- * every filled cell under it in that column (a 13-digit barcode above more barcodes). */
 export function looksLikeData(grid, h) {
   const below = grid.slice(h + 1, h + 21).filter(filled);
   return (grid[h] || []).some((c, i) => { const k = kind(c); return k && below.every((r) => !full(r[i]) || kind(r[i]) === k) && (!below.length || below.some((r) => full(r[i]))); });
 }
 
-/** A grid to { head, rows, firstRow, named, skipped }: head names (trimmed; blank ones "Column 3", a repeated one
- * "Notes (2)"), rows as arrays of text. header true or false says whether the header row holds column names; left out,
- * looksLikeData decides. named is that answer, skipped the rows passed over above the header row, and firstRow the
- * spreadsheet row number of rows[0], so messages can say "Row 14" the way the buyer's file does. */
 export function toTable(grid, { header, at } = {}) {
-  let h = at == null ? headerRow(grid) : Math.min(at, grid.length - 1); // at: the row the person picked on the screen
-  while (h >= 0 && h < grid.length - 1 && !filled(grid[h])) h++; // a blank row picked: step on to the next filled one
+  let h = at == null ? headerRow(grid) : Math.min(at, grid.length - 1);
+  while (h >= 0 && h < grid.length - 1 && !filled(grid[h])) h++;
   if (h < 0) return { head: [], rows: [], firstRow: 2, named: true, skipped: 0 };
   const named = header ?? !looksLikeData(grid, h), from = h + (named ? 1 : 0);
-  let lead = 0; while (grid.slice(h).some((r) => r.length > lead) && grid.slice(h).every((r) => !full(r[lead]))) lead++; // blank first columns are dropped
+  let lead = 0; while (grid.slice(h).some((r) => r.length > lead) && grid.slice(h).every((r) => !full(r[lead]))) lead++;
   if (lead) grid = grid.map((r) => r.slice(lead));
-  const width = Math.max(...grid.slice(h).map((r) => { let i = r.length; while (i && !full(r[i - 1])) i--; return i; })); // an empty, unnamed last column is not a column
+  const width = Math.max(...grid.slice(h).map((r) => { let i = r.length; while (i && !full(r[i - 1])) i--; return i; }));
   const seen = new Map();
   const head = Array.from({ length: width }, (_, i) => {
     const n = (named && String(grid[h][i] ?? "").trim()) || `Column ${i + 1}`;
@@ -71,11 +57,10 @@ export function toTable(grid, { header, at } = {}) {
     return c > 1 ? `${n} (${c})` : n;
   });
   const rows = grid.slice(from).map((r) => Array.from({ length: width }, (_, i) => String(r[i] ?? "")));
-  while (rows.length && !filled(rows[rows.length - 1])) rows.pop(); // trailing blank lines are not rows
+  while (rows.length && !filled(rows[rows.length - 1])) rows.pop();
   return { head, rows, firstRow: from + 1, named, skipped: h };
 }
 
-/** The quiet line under the count: what was done about the header row. "" when row 1 simply held the column names. */
 export function headNote(t) {
   const n = t.firstRow - (t.named ? 1 : 0), k = t.skipped;
   const above = k ? (k === 1 ? " The row above it was skipped." : ` The ${k} rows above it were skipped.`) : "";
@@ -83,15 +68,12 @@ export function headNote(t) {
   return k ? `Column names taken from row ${n}.${above}` : "";
 }
 
-/** One tab of a book = { tabs: [names], grids, tab } as a table. The table carries the book, so the screen can switch
- * tab or flip "First row is column names" without reading the file again. */
 export function pickTable(book, { tab = book.tab, header, at } = {}) {
   return Object.assign(toTable(book.grids[tab], { header, at }), { book: { ...book, tab } });
 }
 
 export const readText = (text) => pickTable({ tabs: [""], grids: [parseDelimited(text)], tab: 0 });
 
-// ---- XLSX ----
 const td = new TextDecoder();
 const XML_ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 export const unxml = (s) => String(s).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : XML_ENT[e.toLowerCase()]);
@@ -102,8 +84,7 @@ async function inflateRaw(bytes) {
   return new Uint8Array(await out.arrayBuffer());
 }
 
-/** All files of a ZIP (stored or deflated) as a Map name -> bytes. */
-export async function unzip(buf) {
+export async function unzip(buf, keep = () => true) {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   let e = buf.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw new Error("not a zip");
@@ -116,9 +97,10 @@ export async function unzip(buf) {
     const name = td.decode(buf.subarray(p + 46, p + 46 + nl));
     const ln = v.getUint16(off + 26, true), lx = v.getUint16(off + 28, true);
     const data = buf.subarray(off + 30 + ln + lx, off + 30 + ln + lx + csize);
+    p += 46 + nl + xl + cl;
+    if (!keep(name)) continue;
     if (method === 0) files.set(name, data);
     else if (method === 8) files.set(name, await inflateRaw(data));
-    p += 46 + nl + xl + cl;
   }
   return files;
 }
@@ -126,9 +108,6 @@ export async function unzip(buf) {
 const colIndex = (ref) => { let n = 0; for (const ch of ref.replace(/\d+$/, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
 const texts = (xml) => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unxml(m[1])).join("");
 
-/** Per cell style, from styles.xml: pad is the width of a zero-padding format ("00000"), date is 1 for a date format
- * (built-in ids 14 to 22 and 45 to 47, or a custom code with d, m, y, h or s outside quotes and brackets), 2 when it
- * also shows a time. */
 function cellStyles(stylesXml) {
   if (!stylesXml) return [];
   const fmts = new Map([...stylesXml.matchAll(/<numFmt\s[^>]*numFmtId="(\d+)"[^>]*formatCode="([^"]*)"/g)].map((m) => [m[1], unxml(m[2])]));
@@ -141,7 +120,6 @@ function cellStyles(stylesXml) {
   });
 }
 
-/** An Excel date serial as text: 45800 is 2025-05-23, 45800.5 with a time format 2025-05-23 12:00, 0.25 is 06:00. */
 export function dateText(v, clock) {
   const iso = new Date(Math.round((v - 25569) * 864e5)).toISOString(), t = iso.slice(11, 16);
   return v < 1 ? t : iso.slice(0, 10) + (clock && v % 1 ? " " + t : "");
@@ -173,11 +151,10 @@ function sheetGrid(xml, shared, styles, epoch) {
   return grid;
 }
 
-/** An XLSX as a table. Every tab is read and the one with the most filled rows is the table (table.book has the tab
- * names and the other tabs for pickTable). Text cells as written (zeros kept), numbers as Excel stores them, numbers
- * shown with a zero-padding format ("00000") padded the same way, date cells as YYYY-MM-DD. */
 export async function readXlsx(bytes) {
-  const files = await unzip(bytes);
+  const files = await unzip(bytes, (n) => /^xl\/.+\.(xml|rels|bin)$/.test(n));
+  if (!files.size) throw new Error("not-a-list");
+  if (files.has("xl/workbook.bin")) throw new Error("xlsb");
   const get = (n) => (files.has(n) ? td.decode(files.get(n)) : "");
   const wb = get("xl/workbook.xml");
   const attr = (tag, name) => unxml((tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1] ?? "");
@@ -191,15 +168,25 @@ export async function readXlsx(bytes) {
   const shared = [...get("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]));
   const styles = cellStyles(get("xl/styles.xml")), epoch = /date1904="(1|true)"/.test(wb) ? 1462 : 0;
   const grids = sheets.map((x) => sheetGrid(get(x.file), shared, styles, epoch));
-  const counts = grids.map((g, i) => (sheets[i].off ? -1 : g.filter(filled).length)); // a hidden tab is listed but never opens first
+  const counts = grids.map((g, i) => (sheets[i].off ? -1 : g.filter(filled).length));
   return pickTable({ tabs: sheets.map((x) => x.name), grids, tab: counts.indexOf(Math.max(...counts)) });
 }
 
-/** Bytes of a dropped file to a table: XLSX by its first bytes, else text (UTF-8, or Windows-1252 when not UTF-8). */
+const OTHER_TEXT = /^\s*(%PDF-|%!PS|\{\\rtf|GIF8[79]a|<(\?xml|!doctype|!--|html|head|body|table|svg|meta|style|script|div|plist)\b|\{\s*["}]|\[\s*[[{"\]]|BEGIN:V(CARD|CALENDAR))/i;
+
+function fileText(bytes) {
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "";
+  if (utf16) return new TextDecoder(utf16).decode(bytes);
+  if (bytes.subarray(0, 8000).includes(0)) throw new Error("not-a-list");
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return new TextDecoder("windows-1252").decode(bytes); }
+}
+
 export async function readFile(bytes, name = "") {
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) return readXlsx(bytes);
-  if (/\.xls$/i.test(name) || (bytes[0] === 0xd0 && bytes[1] === 0xcf)) throw new Error("old-xls");
-  let text;
-  try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { text = new TextDecoder("windows-1252").decode(bytes); }
-  return readText(text);
+  const ole = [0xd0, 0xcf, 0x11, 0xe0].every((b, i) => bytes[i] === b);
+  if (/\.xls$/i.test(name) || (ole && !name)) throw new Error("old-xls");
+  if (ole) throw new Error(/\.xl[st][xmb]$/i.test(name) ? "locked" : "not-a-list");
+  const text = fileText(bytes);
+  if (OTHER_TEXT.test(text)) throw new Error("not-a-list");
+  return readText(text.replace(/\x1a\s*$/, ""));
 }

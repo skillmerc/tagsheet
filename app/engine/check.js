@@ -1,5 +1,3 @@
-// The row checker: before any label is made, each row is read the way the code will be, and anything that would print
-// a bad label is said in plain words with the row number from the buyer's own file.
 import { payloadFor, isLink, FIELDS } from "./payload.js";
 import { fitsSize } from "./qr.js";
 
@@ -15,13 +13,10 @@ export const WORDS = {
 };
 const WHAT = { link: "link", text: "text", wifi: "network name", vcard: "name", email: "email address", phone: "phone number" };
 
-/** Check every row. Returns { rows: [{ index, row (file row number), data, ok, problems: [{ kind, text }] }], counts,
- * missing }. A fully blank row is skipped: it is in counts.blank, not in rows and not in counts.total. sizeMm is the printed code width; ecc the error correction level. */
 export function checkRows(table, spec, { sizeMm = 20, ecc = "M" } = {}) {
   const { head, rows, firstRow = 2 } = table, seen = new Map(), out = [];
   const what = WHAT[spec.type] || "text"; let missing = [];
   const fitCache = new Map();
-  // the column the code is taken from, by its real name, so an empty cell can be named ("the SKU column is empty")
   const src = String(spec.fields?.[(FIELDS[spec.type] || FIELDS.link)[0]] ?? "");
   const names = (src.includes("{") ? [...src.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]) : [src]).map((x) => x.trim().toLowerCase());
   const col = head.find((h) => names.includes(h.trim().toLowerCase()));
@@ -34,10 +29,9 @@ export function checkRows(table, spec, { sizeMm = 20, ecc = "M" } = {}) {
     else {
       if (spec.type === "link" && !isLink(p.data)) problems.push({ kind: "notLink", text: WORDS.notLink(n) });
       const k = p.data;
-      // Wi-Fi cards for one network are often printed several times (one per table), so a repeat there is a note, not a stop.
       if (seen.has(k)) (spec.type === "wifi" ? notes : problems).push({ kind: "duplicate", text: WORDS.duplicate(n, seen.get(k)) }); else seen.set(k, n);
       const len = new TextEncoder().encode(p.data).length;
-      let fit = fitCache.get(len); // same byte length, same version in byte mode
+      let fit = fitCache.get(len);
       if (!fit) { fit = fitsSize(p.data, sizeMm, ecc); fitCache.set(len, fit); }
       if (!fit.ok) problems.push({ kind: "tooLong", text: WORDS.tooLong(n, what, sizeMm) });
     }

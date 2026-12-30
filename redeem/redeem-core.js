@@ -1,18 +1,7 @@
-// The redeem page's logic, with no page and no imports, so test/redeem.test.mjs runs it with a mocked fetch.
-// One screen (plans/appsumo/AUTO-REDEEM-PLAN.md section 5): the buyer types the deal code and an email, the page asks
-// POST https://api.skillmerc.com/api/redeem for a Pro key and shows it once; redeem.js then turns Pro on in this browser
-// through the app's own licence.js (same origin, same storage item). When the redeem service is not live for this
-// product (no product key in app.config.js, a network failure, a timeout, 404, a page that is not JSON, or any answer
-// below that is not in SHOW), the page sends the buyer to the Freemius checkout with the code applied, as before.
-// The page sends the code, the email, the optional name and the empty honeypot to api.skillmerc.com, and nothing else.
 export const REDEEM_API = "https://api.skillmerc.com/api/redeem";
-export const TIMEOUT_MS = 80000; // longer than the service's worst case (five Freemius calls of up to 15 s each), so the page never leaves for the checkout while a key may still be made; most answers take 2 s
+export const TIMEOUT_MS = 80000;
 export const CODE_RE = /^[A-Z0-9_-]{6,40}$/;
-// Answers the buyer must read here, not at the checkout: the code was already redeemed (its key went to that email),
-// it is being redeemed right now, a key may exist already ("do not try again"), the email is wrong, or too many tries.
 export const SHOW = Object.freeze(["used", "busy", "stuck", "email", "rate"]);
-// Task 3031 (ACCOUNTS-SPEC 5.1): with accounts: true the same POST also makes the SKILLMERC account, so a refused password,
-// a missing name or an email that already has an account (wrong password) stay on the page too.
 export const ACCOUNT_SHOW = Object.freeze(["password", "name", "account"]);
 export const PW_MIN = 10, PW_MAX = 128, NAME_MAX = 80;
 export const WORDS = Object.freeze({
@@ -30,7 +19,6 @@ export function normCode(v) {
 }
 export const validEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(v ?? "").trim());
 
-/** Today's fallback: the Freemius lifetime checkout with the code applied and hidden, the email and name filled in. */
 export function checkoutUrl(base, { code, email, name }) {
   const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
   const p = new URLSearchParams({ coupon: code, hide_coupon: "true", user_email: String(email ?? "").trim() });
@@ -38,13 +26,6 @@ export function checkoutUrl(base, { code, email, name }) {
   return base + (base.indexOf("?") < 0 ? "?" : "&") + p.toString();
 }
 
-/**
- * One press of "Get my Pro key". Resolves (never rejects) to one of:
- *   { step: "bad-code" | "bad-email" | "honeypot", message }   nothing was sent
- *   { step: "key", key, message }                              show the key once, then turn Pro on
- *   { step: "show", error, message }                           an answer in SHOW: stay on the page
- *   { step: "checkout", url, why }                             the redeem service did not do it: go to the checkout
- */
 export async function requestKey({ fetchFn, api = REDEEM_API, product, checkout, code, email, name = "", website = "", timeoutMs = TIMEOUT_MS, accounts = false, password = "" }) {
   const c = normCode(code);
   if (!c) return { step: "bad-code", message: WORDS.badCode };

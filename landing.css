@@ -1,7 +1,5 @@
-/* The landing page on the SKILLMERC product kit, dark only. One focal point (the headline), the price in plain sight,
-   short page. Motion: the hero settles in over 220 ms and stays still under "reduce motion" (company/quality.md FEEL). */
 .lp { margin: 0; background: var(--sk-bg); color: var(--sk-text); font-family: var(--sk-font); -webkit-font-smoothing: antialiased; }
-.lp a:not(.sk-btn) { color: inherit; } /* buttons keep the kit's colours: the primary CTA was near-white on light indigo (REVIEW-LAUNCH-2854 F1) */
+.lp a:not(.sk-btn) { color: inherit; }
 .lp a.sk-btn--primary { color: var(--sk-on-accent); }
 .lp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1040px; margin: 0 auto; padding: 16px 24px; }
 .lp-brand { font-weight: 650; font-size: 17px; letter-spacing: -0.01em; text-decoration: none; }
@@ -13,18 +11,14 @@
 .lp-price { display: inline-block; margin: 20px 0 0; padding: 6px 12px; border: 1px solid var(--sk-line); border-radius: var(--sk-radius-lg); font-size: 15px; line-height: 1.4; color: var(--sk-text); background: var(--sk-surface); }
 .lp-price strong { color: var(--sk-accent); font-weight: 650; white-space: nowrap; }
 .lp-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 28px 0 0; }
-/* Open the app with the Free limit right beside it (task 2960): the one step most visitors never took. */
 .lp-open { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-right: 8px; }
 .lp-free { font-size: 14px; color: var(--sk-text-muted); white-space: nowrap; }
 .lp-watch__icon { width: 14px; height: 14px; flex: none; color: var(--sk-accent); }
-/* The player: a kit modal made wide enough for the 1280 x 800 recording, the video at its own 16:10 shape. */
 .lp-player { width: min(960px, calc(100vw - 32px)); padding: var(--sk-space-4); }
 .lp-player[open] { animation: lp-in 200ms var(--sk-ease) both; }
 .lp-player__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--sk-space-3); }
 .lp-player__title { margin: 0; }
 .lp-player__video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border: 1px solid var(--sk-line); border-radius: var(--sk-radius); background: var(--sk-bg); }
-/* Before Play: the poster with our own Play button, no native controls, so no browser loading ring is drawn over it.
-   The button is the signature moment: a still frame, one calm accent dot, a 150 ms lift on hover. Play adds the controls. */
 .lp-player__frame { position: relative; }
 .lp-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px; border: 1px solid var(--sk-line-strong); border-radius: var(--sk-radius-pill); background: var(--sk-surface); color: var(--sk-text); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: transform 150ms var(--sk-ease), border-color 150ms var(--sk-ease); }
 .lp-play:hover { border-color: var(--sk-accent); transform: translate(-50%, calc(-50% - 2px)); }
@@ -76,7 +70,7 @@
 .lp-q p { margin: 0 0 16px; color: var(--sk-text-muted); line-height: 1.5; font-size: 15px; }
 .lp-fine { margin: 16px 0 0; font-size: 14px; color: var(--sk-text-muted); }
 .lp-guide { margin: 16px 0 0; font-size: 15px; line-height: 1.45; color: var(--sk-text-muted); }
-.lp-guide a { text-underline-offset: 2px; } /* colour: the page's plain link (.lp a:not(.sk-btn) inherits), like "Redeem it here" */
+.lp-guide a { text-underline-offset: 2px; }
 .lp-foot { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; width: calc(100% - 48px); max-width: 992px; margin: 0 auto; padding: 24px 0; border-top: 1px solid var(--sk-line); font-size: 13px; color: var(--sk-text-muted); }
 .lp-foot a { color: var(--sk-text-muted); }
 .lp-foot a:hover { color: var(--sk-text); }
@@ -88,6 +82,5 @@
 }
 @media (max-width: 360px) { .lp-top, .lp-main { padding-left: 16px; padding-right: 16px; } .lp-foot { width: calc(100% - 32px); } .lp-cta .sk-btn { flex: 1 1 100%; } .lp-open { flex: 1 1 100%; margin-right: 0; } }
 @media (prefers-reduced-motion: reduce) { .lp-hero, .lp-player[open] { animation: none; } .lp-play { transition: none; } }
-/* 3093: Log in, Sign up at every width */
 .lp-top__end { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 @media (max-width: 400px) { .lp-top__app { display: none; } }

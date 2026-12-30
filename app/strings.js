@@ -1,10 +1,8 @@
-// Every word the app shows, in one place (company/quality.md FEEL: read each line aloud; if it sounds like a form,
-// rewrite it). {name} style slots are filled by t(). The product name and support address come from app.config.js.
 import APP from "./config.js";
 
 const N = APP.name;
 const SUPPORT_EMAIL = APP.support;
-const HELLO = "hello@skillmerc.com"; // company alias for account help (lands in the company inbox); the server's own messages and /privacy/accounts/ still say kyle@skillmerc.com
+const HELLO = "hello@skillmerc.com";
 
 export const STRINGS = {
   "lic.empty.title": "Paste your license key first.",
@@ -43,9 +41,8 @@ export const STRINGS = {
   "licView.back": "Back",
   "licView.plan": "Plan",
   "licView.compare": `Free: ${APP.freeIncludes}\nPro: ${APP.proIncludes}`,
-  "licView.getPro": "Get Pro",
-  "licView.getProHint": `Opens the ${N} page in a new tab. You choose the plan there.`,
-  "licView.haveKey": "Already have a license key?",
+  "licView.terms": `Plus VAT where it applies. ${APP.refundDays}-day money-back guarantee.`,
+  "licView.haveKey": "Have a license key?",
   "licView.keyLabel": "License key",
   "licView.keyPlaceholder": "Paste your license key (sk_...)",
   "licView.activate": "Activate",
@@ -63,25 +60,18 @@ export const STRINGS = {
   "licView.seller": "Sold by SKILLMERC (Pty) Ltd through Freemius, which takes the payment and emails the license key.",
   "licView.version": `${N} version {version}`,
 
-  "gate.getPro": "Get Pro",
-  "gate.title": "That one is a Pro feature.",
-  "gate.limit": "Free makes {max} labels a batch. Your list is still here: press Back to keep working, or get Pro for up to 5,000 a batch.",
+  "gate.getPro": "Get Pro, {price}",
+  "gate.getProHint": "Opens the card form in a new tab. Your list stays here.",
+  "gate.makeAll": "Make all {n} with Pro, {price}",
+  "gate.makeUpTo": "Make up to {n} with Pro, {price}",
+  "gate.limit": "Free makes the first {max} of your {n} labels.",
+  "gate.jobs": "Saved jobs are part of Pro: this job keeps its name, its columns, the style, the sheet and the printer line-up. Next week, drop the new file and print.",
+  "gate.printer": "Saving a printer is part of Pro: it keeps this line-up under the printer's name. The offset you typed still works for this sheet.",
+  "gate.start": "Starting on a used sheet is part of Pro, so no label on it goes to waste. This sheet starts at label 1.",
+  "gate.logo": "A logo in the centre of every code is part of Pro. Every code is still read back before it is saved.",
+  "gate.opened.title": "The checkout is open in a new tab.",
+  "gate.opened.body": "Once you have paid, your license key comes by email. Paste it below and press Activate. Your list is still here: press Back to see it.",
 
-  "tool.label": "Your list",
-  "tool.placeholder": "Paste one item per line",
-  "tool.run": "Clean it",
-  "tool.sort": "Sort A to Z (Pro)",
-  "tool.empty": "Not cleaned: paste a list first.",
-  "tool.done": "Done. {kept} lines kept, {removed} removed.",
-  "tool.copy": "Copy",
-  "tool.copied": "Copied.",
-  "tool.copyBlocked": "Your browser blocked copying. Select the clean list and copy it yourself.",
-  "tool.sample": "Try a sample",
-  "tool.sampleText": "Lagos\nlisbon\n  Lisbon \n\nNairobi\nOsaka\nlagos",
-
-  // SKILLMERC account sign-in (task 3031, src/app/account.js and the account card in licence-view.js). Shown only when
-  // app.config.js says accounts: true. No answer says whether an email has an account: a wrong email and a wrong
-  // password read the same. Every error says what to do next.
   "acct.open": "Sign in",
   "acct.openSigned": "Signed in",
   "acct.title": "Sign in",

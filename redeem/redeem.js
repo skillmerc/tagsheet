@@ -1,21 +1,15 @@
-// The redeem page (one screen). Logic in redeem-core.js; this file wires it to the page and turns Pro on.
-// The page and the app share an origin (https://<slug>.skillmerc.com/redeem/ and /app/), so the app's own licence.js
-// activates the key here exactly as the app's Activate button does and stores it where the app reads it.
 import { requestKey } from "./redeem-core.js";
 import { browserLicence } from "../app/licence.js";
 
 const f = document.getElementById("redeem");
 const RESET = "https://skillmerc.com/account/reset/";
-// Task 3031: with accounts: true (data-accounts="1") the form also carries a name and a password, and one POST makes the account.
 const accounts = f?.dataset.accounts === "1";
 let typedEmail = "";
 if (f) {
   const m = document.getElementById("redeem-msg"), hint = m.textContent;
   const btn = f.querySelector("button[type=submit]"), label = btn.textContent;
   const q = new URLSearchParams(location.search); if (q.get("code")) f.code.value = q.get("code");
-  // An error stays only until the buyer changes a field, so a corrected code never sits under an old error.
   const clearError = () => { if (m.getAttribute("data-error")) { m.textContent = hint; m.removeAttribute("data-error"); for (const el of [f.code, f.email, f.fullname, f.password]) el?.removeAttribute("aria-invalid"); } };
-  // Task 3074: the links go in before the scroll, so the whole message (links too) is measured and brought on screen.
   const error = (text, field, links = []) => {
     m.textContent = text; m.setAttribute("data-error", "1");
     for (const [label, href] of links) { const a = document.createElement("a"); a.href = href; a.textContent = label; m.append(" ", a); }
@@ -32,7 +26,6 @@ if (f) {
     const r = await requestKey({ fetchFn: (u, i) => globalThis.fetch(u, i), product: f.dataset.product, checkout: f.dataset.checkout,
       code: f.code.value, email: f.email.value, name: f.fullname.value, website: f.website.value, accounts, password: accounts ? f.password.value : "" });
     if (r.step === "checkout" && accounts) {
-      // The account is not made on this path: say so, and offer the checkout and the password page (ACCOUNTS-SPEC 5.1).
       busy = false; btn.disabled = false; btn.textContent = label;
       error("Our redeem service could not be reached just now, so redeem through the checkout instead: the total is USD 0.00 and it asks for no card. Your account is made after that: set a password on the password page with the same email.",
         null, [["Open the checkout", r.url], ["Password page", RESET]]);
@@ -56,7 +49,7 @@ async function done(key, account) {
     const acc = document.getElementById("rd-account");
     acc.hidden = false;
     acc.textContent = account
-      ? `Your SKILLMERC account is ready too. In any other browser, open ${name}, press Sign in and use ${typedEmail} and the password you chose.`
+      ? `Your SKILLMERC account is ready too. In any other browser, open ${name}, press "Pro and license" and sign in with ${typedEmail} and the password you chose.`
       : `Your account could not be saved just now. In a few minutes, set a password on skillmerc.com/account/reset/ with ${typedEmail}, then sign in. Your key above works either way.`;
   }
   document.getElementById("rd-copy").addEventListener("click", async (e) => {

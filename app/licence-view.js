@@ -1,14 +1,10 @@
-// The "Pro and license" screen, lifted from Rowrecipe (src/licence-view.js, task 1223): the plan, what Free and Pro
-// do, Get Pro (a link to the landing page: no price in the app), the key box and Activate, the status, "Free this
-// browser", what is sent and to whom, the version. Kit components only. Words: strings.js (licView.*, lic.*).
 import { t } from "./strings.js";
 import APP from "./config.js";
-import { getProUrl } from "./gate.js";
+import { getProLink } from "./pro-note.js";
 import { RESET_URL, DELETE_URL, PRIVACY_URL } from "./account.js";
 
 const el = (tag, cls, kids = []) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of [].concat(kids)) if (k != null) e.append(typeof k === "string" ? document.createTextNode(k) : k); return e; };
 
-// The kit's notice icons (brand/kit/sample.html symbols i-info, i-ok, i-warn, i-err), so the icon column is never blank.
 const ICONS = {
   info: '<circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8 7.2v3.8M8 4.9v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   success: '<circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5.2 8.2l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -18,20 +14,14 @@ const ICONS = {
 export function noticeIcon(kind) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "sk-notice__icon"); svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = ICONS[kind] || ICONS.info; // fixed markup from this file only, never user text
+  svg.innerHTML = ICONS[kind] || ICONS.info;
   return svg;
 }
 
-export function getProLink(cls = "sk-btn sk-btn--primary") {
-  const a = el("a", cls, t("gate.getPro"));
-  a.href = getProUrl(); a.target = "_blank"; a.rel = "noopener"; a.title = t("licView.getProHint");
-  return a;
-}
-
-export function renderLicence(box, licence, { onChange, onBack, message = null, focusId = null } = {}) {
+export function renderLicence(box, licence, { onChange, onBack, onCheckout, message = null, focusId = null, signIn = false } = {}) {
   box.textContent = "";
   const st = licence.status();
-  const redraw = (m, f = null) => renderLicence(box, licence, { onChange, onBack, message: m, focusId: f });
+  const redraw = (m, f = null) => renderLicence(box, licence, { onChange, onBack, onCheckout, message: m, focusId: f, signIn });
   const title = el("h1", "as-h1", t("licView.title")); title.tabIndex = -1;
   box.append(el("div", "as-bar", [title, button(t("licView.back"), "", onBack)]));
   if (message) {
@@ -39,9 +29,6 @@ export function renderLicence(box, licence, { onChange, onBack, message = null, 
     n.setAttribute("role", message.kind === "error" ? "alert" : "status");
     box.append(n);
   }
-  // Task 3031: the SKILLMERC account card first (sign in, or who is signed in). Only with accounts: true in app.config.js.
-  // Pro from a pasted key shows no card.
-  if (ACCOUNT && (!st.pro || ACCOUNT.status())) box.append(accountCard(box, onChange, redraw));
   const card = el("section", "sk-card as-card");
   card.append(el("div", "sk-card__head", [el("h2", "sk-card__label", t("licView.plan")), el("span", `sk-pill sk-pill--${st.pro ? "pro" : "free"}`, st.label)]));
   card.append(el("p", "", st.detail));
@@ -62,14 +49,14 @@ export function renderLicence(box, licence, { onChange, onBack, message = null, 
     });
     card.append(el("div", "as-row", [free, check]), el("p", "sk-muted", t("licView.freeHint")));
   } else {
-    card.append(el("div", "as-row", [getProLink()]));
+    card.append(el("div", "as-row as-buy", [getProLink({ onCheckout }), el("span", "sk-muted", t("licView.terms"))]));
     const input = el("input", "sk-input"); input.id = "licence-key"; input.type = "text"; input.autocomplete = "off"; input.spellcheck = false;
     input.placeholder = t("licView.keyPlaceholder");
     const label = el("label", "sk-label", t("licView.keyLabel")); label.htmlFor = input.id;
     const go = button(t("licView.activate"), "", async () => {
       busy(go, t("licView.activating"));
       const r = await licence.activate(input.value);
-      input.value = ""; // the key is never left on screen; only its last 4 characters are shown once active
+      input.value = "";
       onChange?.();
       redraw({ kind: r.ok ? "success" : "error", ...r.message });
     });
@@ -77,7 +64,8 @@ export function renderLicence(box, licence, { onChange, onBack, message = null, 
     form.addEventListener("submit", (e) => { e.preventDefault(); go.click(); });
     card.append(el("h3", "as-h3", t("licView.haveKey")), form);
   }
-  box.append(card);
+  const account = ACCOUNT && (!st.pro || ACCOUNT.status()) ? accountCard(box, onChange, redraw) : null;
+  if (account && signIn) box.append(account, card); else if (account) box.append(card, account); else box.append(card);
   box.append(el("section", "sk-card as-card", [
     el("div", "sk-card__head", [el("h2", "sk-card__label", t("licView.sentTitle"))]),
     el("p", "", t("licView.privacy")),
@@ -91,24 +79,19 @@ export function renderLicence(box, licence, { onChange, onBack, message = null, 
 
 function button(label, cls, onClick) {
   const b = el("button", `sk-btn ${cls}`.trim(), label); b.type = "button";
-  b.addEventListener("click", (e) => { if (!b.disabled) onClick(e); }); // a second press while busy sends nothing
+  b.addEventListener("click", (e) => { if (!b.disabled) onClick(e); });
   return b;
 }
 function busy(b, label) { b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = label; }
 
-// Task 3031 (ACCOUNTS-SPEC 5.2, 5.5): the SKILLMERC account card, ported from Rowrecipe. Name and email go in as text
-// nodes (el), never as HTML. Kit parts only: sk-card, sk-field, sk-label, sk-input, sk-btn. Delete my account is a link
-// to skillmerc.com, where the person confirms with their password.
 let ACCOUNT = null;
 let typedEmail = "";
-/** The page's account (src/app/account.js), or null: then this screen is the key-only screen. */
 export function useAccount(a) { ACCOUNT = a || null; typedEmail = ""; }
 function field(id, labelText, type, autocomplete, max) {
   const input = el("input", "sk-input"); input.id = id; input.type = type; input.autocomplete = autocomplete; input.required = true; input.maxLength = max; input.spellcheck = false;
   const label = el("label", "sk-label", labelText); label.htmlFor = id;
   return { input, box: el("div", "sk-field", [label, input]) };
 }
-/** A link to a page on skillmerc.com, opened in a new tab so nothing open here is lost. */
 function outLink(cls, text, url) { const a = el("a", cls, text); a.href = url; a.target = "_blank"; a.rel = "noopener"; return a; }
 function accountCard(box, onChange, redraw) {
   const who = ACCOUNT.status();
@@ -133,7 +116,7 @@ function accountCard(box, onChange, redraw) {
     const email = field("acct-email", t("acct.email"), "email", "email", 254);
     email.input.value = typedEmail || ACCOUNT.lastEmail();
     const pw = field("acct-password", t("acct.password"), "password", "current-password", 128);
-    const go = el("button", "sk-btn sk-btn--primary", t("acct.submit")); go.type = "submit"; go.id = "acct-submit";
+    const go = el("button", "sk-btn", t("acct.submit")); go.type = "submit"; go.id = "acct-submit";
     const forgot = outLink("as-account__link", t("acct.forgot"), RESET_URL); forgot.id = "acct-forgot"; forgot.setAttribute("aria-describedby", "acct-forgot-hint");
     const form = el("form", "as-account__form", [email.box, pw.box, el("div", "as-row as-account__actions", [go, forgot])]);
     form.setAttribute("novalidate", "");
@@ -143,7 +126,7 @@ function accountCard(box, onChange, redraw) {
       busy(go, t("acct.submitting"));
       typedEmail = email.input.value.trim();
       const r = await ACCOUNT.signIn(email.input.value, pw.input.value);
-      pw.input.value = ""; // the password is never left on screen or kept
+      pw.input.value = "";
       onChange?.();
       if (r.ok) typedEmail = "";
       redraw(r.message, r.ok ? null : r.state === "empty" && !typedEmail ? "acct-email" : "acct-password");

@@ -18,15 +18,11 @@
 <div class="sk-app">
   <header class="sk-app-header as-header">
     <a class="as-brand" href="https://tagsheet.skillmerc.com/" target="_blank" rel="noopener">Tagsheet</a>
-    <!-- The what / who / price strip (AppSumo 3 Dec 2026: "no page that explains what it does, who it's for, or what it
-         costs"): even someone who lands in the app reads all three and has one click to the landing page. -->
     <a class="as-strip" id="strip" href="https://tagsheet.skillmerc.com/" target="_blank" rel="noopener" title="About Tagsheet: opens the product page in a new tab"><span class="as-strip__what">Turn a spreadsheet into label sheets that line up with your printer.</span><span class="as-strip__who">QR labels from your CSV or Excel file</span><span class="as-strip__price">Free, Pro USD 39 once</span></a>
     <span class="as-end"><span class="sk-pill sk-pill--free" id="plan-pill">Free</span><button class="sk-btn sk-btn--sm" type="button" id="open-signin" hidden>Sign in</button><button class="sk-btn sk-btn--sm" type="button" id="open-pro">Pro and license</button></span>
   </header>
   <main class="sk-app__main as-main">
-    <!-- First paint (task 2960): the start card tool.js draws, in plain HTML, so the tool area is never blank while the
-         app's code loads. Inert: nothing here works until tool.js replaces it with the real one of the same shape.
-         test/tool.test.mjs keeps every word here equal to tool.js. -->
+    <h1 class="sk-sr">Tagsheet: Turn a spreadsheet into label sheets that line up with your printer.</h1>
     <section id="tool" aria-label="Tagsheet" aria-busy="true"><section class="sk-card ts-start ts-first" inert><div class="sk-drop ts-drop"><p class="sk-drop__title">Drop a CSV or Excel file, or paste rows</p><p class="sk-drop__hint">CSV, TSV or XLSX. Read in this browser, never uploaded.</p><div class="as-row"><button class="sk-btn sk-btn--primary" type="button">Choose a file</button></div></div><div class="sk-field"><label class="sk-label" for="ts-first-paste">Paste rows</label><textarea class="sk-input as-input" id="ts-first-paste" rows="5" placeholder="Or paste rows from your spreadsheet here, header row first"></textarea></div><div class="as-row"><button class="sk-btn" type="button">Use these rows</button><span class="as-end"><button class="sk-btn sk-btn--quiet" type="button">Try with our stock list</button><button class="sk-btn sk-btn--quiet" type="button">Try the cafe Wi-Fi cards</button></span></div><details class="ts-numbers"><summary>No file? Number labels instead (TAG-0001 to TAG-0500)</summary></details><p class="as-msg"></p></section></section>
     <section id="pro" hidden></section>
   </main>

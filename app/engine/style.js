@@ -1,13 +1,9 @@
-// Code style: dark and light colour (refused in plain words when a camera could not tell them apart), error
-// correction L/M/Q/H, quiet zone, square or rounded dots, centre logo (Pro: forces H). Every styled code is drawn to
-// pixels the way it prints and read back with jsQR, so a label is marked pass or fail with the real style on it.
 import { makeMatrix, readPixels, ECC, isFinder } from "./qr.js";
 
 export const DEFAULT_STYLE = Object.freeze({ dark: "#000000", light: "#ffffff", ecc: "M", quiet: 4, dots: "square", logo: false });
-export const MIN_CONTRAST = 4; // contrast ratio (WCAG formula); under this many phone cameras miss codes in shop light
-export const LOGO_SHARE = 0.22; // the logo covers this share of the code's width, centred; H recovers up to 30% loss
+export const MIN_CONTRAST = 4;
+export const LOGO_SHARE = 0.22;
 
-/** "#rgb" or "#rrggbb" to [r, g, b] 0..255, or null. */
 export function parseHex(s) {
   const m = String(s || "").trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i); if (!m) return null;
   const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
@@ -20,7 +16,6 @@ export function contrastRatio(a, b) {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/** The style with defaults filled in and the logo rule applied: { ...style, ecc } (a logo always means H). */
 export function effectiveStyle(style = {}) {
   const s = { ...DEFAULT_STYLE, ...style };
   s.ecc = s.logo ? "H" : (ECC.includes(s.ecc) ? s.ecc : "M");
@@ -29,7 +24,6 @@ export function effectiveStyle(style = {}) {
   return s;
 }
 
-/** Can a phone read this colour pair? { ok, ratio, error } with the reason in plain words. */
 export function checkStyle(style = {}) {
   const s = effectiveStyle(style), d = parseHex(s.dark), l = parseHex(s.light);
   if (!d || !l) return { ok: false, ratio: 0, error: "Use colours like #1a1a2e. One of these is not a colour Tagsheet knows." };
@@ -40,7 +34,6 @@ export function checkStyle(style = {}) {
   return { ok: true, ratio };
 }
 
-/** Logo square in modules: { from, to } (the same range on both axes), or null without a logo. */
 export function logoBox(size, s) {
   if (!s.logo) return null;
   let n = Math.round(size * LOGO_SHARE); if ((size - n) % 2) n++;
@@ -49,8 +42,6 @@ export function logoBox(size, s) {
 
 const grey = (rgb) => Math.round(0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]);
 
-/** The styled code as grey pixels, `scale` px per module, quiet zone included. Rounded dots cut each corner;
- * the logo area is cleared to the background (the worst case for reading: no dots under the logo). */
 export function styledPixels(m, style = {}, scale = 6) {
   const s = effectiveStyle(style), total = m.size + 2 * s.quiet, px = total * scale;
   const dark = grey(parseHex(s.dark) || [0, 0, 0]), light = grey(parseHex(s.light) || [255, 255, 255]);
@@ -67,10 +58,9 @@ export function styledPixels(m, style = {}, scale = 6) {
   return { grey: out, px };
 }
 
-/** Make a code in this style and read it straight back: { matrix, ecc, decoded, pass }. */
 export function makeStyled(text, style = {}) {
   const s = effectiveStyle(style), matrix = makeMatrix(text, s.ecc);
-  const { grey: g, px } = styledPixels(matrix, s, 8); // 8 px a dot, so rounded corners are really cut in the check
+  const { grey: g, px } = styledPixels(matrix, s, 8);
   const decoded = readPixels(g, px, px);
   return { matrix, ecc: s.ecc, decoded, pass: decoded === String(text) };
 }

@@ -1,6 +1,3 @@
-// Runs an export in a Web Worker when the browser has one (and OffscreenCanvas for the logo picture), else on the
-// page as before. Same answer either way: run.js. runExport("zip", { table, opts }) or runExport("pdf", { labels, opts }),
-// with { onProgress(done, total, text), signal } (Stop). Rejects with code "stopped" on Stop.
 import { exportZip, makeLabelsPdf } from "./engine/run.js";
 
 export const workerReady = () => typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined";
@@ -10,10 +7,10 @@ function onPage(kind, job, { onProgress, signal }) {
   return kind === "zip" ? exportZip(job.table, { ...job.opts, signal, onProgress }) : makeLabelsPdf(job.labels, { ...job.opts, signal, onProgress });
 }
 
-export const STALL_MS = 20000; // a worker silent this long after starting is dropped too (it reports every 10 labels)
-export const READY_MS = 4000; // a worker that has not said "ready" by then is dropped and the page does the export
+export const STALL_MS = 20000;
+export const READY_MS = 4000;
 
-const mark = (path) => { try { document.documentElement.dataset.exportPath = path; } catch { /* no page (tests) */ } };
+const mark = (path) => { try { document.documentElement.dataset.exportPath = path; } catch {} };
 
 export function runExport(kind, job, { onProgress, signal } = {}) {
   const page = () => { mark("page"); return onPage(kind, job, { onProgress, signal }); };
@@ -29,7 +26,7 @@ export function runExport(kind, job, { onProgress, signal } = {}) {
     w.onmessage = (e) => {
       const m = e.data;
       if (!started) { started = true; mark("worker"); }
-      clearTimeout(timer); timer = setTimeout(() => { mark("page"); fallBack(); }, STALL_MS); // silent too long: the page takes over
+      clearTimeout(timer); timer = setTimeout(() => { mark("page"); fallBack(); }, STALL_MS);
       if (m.progress) onProgress?.(...m.progress);
       else if (m.done) { end(); resolve(m.done); }
       else if (m.error) { end(); reject(Object.assign(new Error(m.error), { code: m.code })); }

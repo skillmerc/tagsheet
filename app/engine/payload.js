@@ -1,10 +1,5 @@
-// What each code holds. A code type plus a source per field: a column name or a pattern like
-// https://shop.com/p/{sku}. Builders follow the formats phones read: Wi-Fi "WIFI:" (special characters escaped with a
-// backslash), vCard 3.0 (RFC 2426 escaping, so "Smith, Jane" survives), mailto: and tel:. Parsers are here too, so the
-// tests (and the check after each code is made) can read a code back the way a phone would.
 
 export const TYPES = ["link", "text", "wifi", "vcard", "email", "phone"];
-// The fields each type asks for, in screen order. The first one is required.
 export const FIELDS = {
   link: ["link"],
   text: ["text"],
@@ -16,8 +11,6 @@ export const FIELDS = {
 
 const key = (s) => String(s ?? "").trim().toLowerCase();
 
-/** Fill a pattern from one row. {column} is replaced by that column's text (names match without case or spaces at the
- * ends). A plain column name with no braces is that column. Returns { value, missing: [names not in the head] }. */
 export function fillPattern(pattern, head, row) {
   const p = String(pattern ?? "");
   const idx = new Map(head.map((h, i) => [key(h), i]));
@@ -34,9 +27,8 @@ export function fillPattern(pattern, head, row) {
   return { value, missing };
 }
 
-// ---- Wi-Fi ----
 export const wifiEscape = (s) => String(s ?? "").replace(/([\\;,:"])/g, "\\$1");
-function wifiSplit(body) { // split on unescaped ';' into key:value pairs
+function wifiSplit(body) {
   const out = {}; let cur = "", esc = false;
   const take = () => { const i = cur.indexOf(":"); if (i > 0) out[cur.slice(0, i)] = cur.slice(i + 1); cur = ""; };
   for (const ch of body) {
@@ -58,10 +50,8 @@ export function parseWifi(s) {
   return { ssid: f.S ?? "", password: f.P ?? "", security: f.T ?? "", hidden: f.H === "true" };
 }
 
-// ---- vCard 3.0 ----
 export const vEscape = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
 const vUnescape = (s) => s.replace(/\\(.)/g, (m, c) => (c === "n" || c === "N" ? "\n" : c));
-/** N from a display name: "Smith, Jane" is family "Smith", given "Jane"; "Jane Smith" is given "Jane", family "Smith". */
 function nameParts(name) {
   const n = String(name ?? "").trim();
   if (n.includes(",")) { const [fam, ...rest] = n.split(","); return [fam.trim(), rest.join(",").trim()]; }
@@ -96,13 +86,10 @@ export function parseVcard(s) {
   return out;
 }
 
-// ---- email, phone, link ----
 export const buildEmail = ({ email, subject = "" }) => `mailto:${String(email).trim()}${subject ? `?subject=${encodeURIComponent(subject)}` : ""}`;
 export const buildPhone = ({ phone }) => `tel:${String(phone).replace(/[^\d+*#]/g, "")}`;
 export const isLink = (s) => { try { const u = new URL(String(s).trim()); return (u.protocol === "https:" || u.protocol === "http:") && !!u.hostname && !/\s/.test(String(s).trim()); } catch { return false; } };
 
-/** One row to the text its code holds. spec = { type, fields: { link: "https://shop.com/p/{sku}", ... } }.
- * Returns { data, main, missing }: main is the required field's own value (the row checker reads it). */
 export function payloadFor(spec, head, row) {
   const type = TYPES.includes(spec?.type) ? spec.type : "link";
   const vals = {}; const missing = [];
@@ -121,14 +108,4 @@ export function payloadFor(spec, head, row) {
     else if (type === "phone") data = buildPhone(vals);
   }
   return { data, main, missing: [...new Set(missing)] };
-}
-
-/** A first guess at what the codes hold, from the column names: a link column, else Wi-Fi columns, else the first. */
-export function guessSpec(head) {
-  const find = (re) => head.find((h) => re.test(h));
-  const ssid = find(/ssid|network|wi-?fi name/i);
-  if (ssid) return { type: "wifi", fields: { ssid, password: find(/pass|key/i) || "", security: find(/security|encryption|auth/i) || "", hidden: find(/hidden/i) || "" } };
-  const link = find(/link|url|web|page/i);
-  if (link) return { type: "link", fields: { link } };
-  return { type: "text", fields: { text: head[0] || "" } };
 }

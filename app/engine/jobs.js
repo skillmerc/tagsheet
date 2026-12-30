@@ -1,12 +1,8 @@
-// Saved jobs (Pro): the mapping (code type and fields, text lines, file names), code width and PNG size, the code
-// style (without the logo picture), the sheet (layout or custom grid, start at label) and the printer offsets, under
-// a name in this browser. A job file (.json) moves a job to another browser. No rows are ever in a job.
 export const JOBS_KEY = "tagsheet.jobs";
 export const JOB_KIND = "tagsheet-job";
 const MAX_NAME = 60;
 
 const str = (v, n = 200) => String(v ?? "").slice(0, n);
-/** A clean job from anything (a file, local storage): plain words on what is wrong, never a crash. */
 export function cleanJob(j) {
   if (!j || typeof j !== "object" || j.kind !== JOB_KIND || j.version !== 1) throw new Error("That file is not a Tagsheet job.");
   const name = str(j.name, MAX_NAME).trim(); if (!name) throw new Error("The job needs a name.");
@@ -21,11 +17,9 @@ export function loadJobs(store = globalThis.localStorage) {
   try { const a = JSON.parse(store?.getItem(JOBS_KEY) || "[]"); return Array.isArray(a) ? a.flatMap((j) => { try { return [cleanJob(j)]; } catch { return []; } }) : []; } catch { return []; }
 }
 const write = (jobs, store) => store?.setItem(JOBS_KEY, JSON.stringify(jobs));
-/** Save (a job with the same name is replaced). Returns the list. */
 export function saveJob(job, store = globalThis.localStorage) {
   const jobs = loadJobs(store).filter((j) => j.name.toLowerCase() !== job.name.toLowerCase()); jobs.unshift(cleanJob(job)); write(jobs, store); return jobs;
 }
-/** Delete by name. Returns { jobs, removed, at } so Undo can put it back where it was. */
 export function deleteJob(name, store = globalThis.localStorage) {
   const jobs = loadJobs(store), at = jobs.findIndex((j) => j.name === name); if (at < 0) return { jobs, removed: null, at };
   const [removed] = jobs.splice(at, 1); write(jobs, store); return { jobs, removed, at };

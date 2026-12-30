@@ -1,11 +1,8 @@
-// The export off the page: the ZIP and the label PDF for up to 5,000 rows run here, so the tab keeps answering
-// while the codes are made and read back. Messages in: { kind: "zip" | "pdf", table, opts } or { stop: true }.
-// Messages out: { progress: [done, total, text] }, { done: result } (bytes transferred, not copied), { error, code }.
-import "./worker-lock.js"; // first: no network from here on
+import "./worker-lock.js";
 import { exportZip, makeLabelsPdf } from "./engine/run.js";
 
 let ctl = null;
-self.postMessage({ ready: true }); // the page falls back to itself if this never arrives
+self.postMessage({ ready: true });
 self.onmessage = async (e) => {
   const m = e.data || {};
   if (m.stop) { ctl?.abort(); return; }

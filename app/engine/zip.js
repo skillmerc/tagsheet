@@ -1,7 +1,3 @@
-// A ZIP writer with no dependency and no server: the "store" method (photos are already compressed, so deflate would
-// gain almost nothing and cost time). Entries are added one at a time and kept as parts, so the browser can hand the
-// parts to a Blob without ever joining them into one huge array. UTF-8 names (flag bit 11). Up to 65,535 entries and
-// 4 GB in total (no ZIP64): the screen stops a batch before either.
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -19,7 +15,7 @@ function dosTime(d) {
   return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((year - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
 }
 
-export const ZIP_MAX_BYTES = 0xffffffff - 1024 * 1024; // leave room for headers
+export const ZIP_MAX_BYTES = 0xffffffff - 1024 * 1024;
 export const ZIP_MAX_ENTRIES = 0xffff;
 
 export function createZip({ date = new Date() } = {}) {
@@ -30,7 +26,6 @@ export function createZip({ date = new Date() } = {}) {
   return {
     get size() { return offset; },
     get count() { return central.length; },
-    /** Add one file. bytes is a Uint8Array. */
     add(name, bytes) {
       if (central.length >= ZIP_MAX_ENTRIES) throw new Error("too many files for one ZIP");
       if (offset + bytes.length + 1024 > ZIP_MAX_BYTES) throw new Error("the ZIP would pass 4 GB");
@@ -43,7 +38,6 @@ export function createZip({ date = new Date() } = {}) {
       central.push({ nameBytes, crc, size: bytes.length, offset });
       offset += 30 + nameBytes.length + bytes.length;
     },
-    /** The finished ZIP as a list of Uint8Array parts (new Blob(parts) in the browser, concat in tests). */
     finish() {
       const start = offset;
       let cdSize = 0;
@@ -65,14 +59,12 @@ export function createZip({ date = new Date() } = {}) {
   };
 }
 
-/** Join parts into one array (tests and tiny ZIPs only). */
 export function concat(parts) {
   const total = parts.reduce((n, p) => n + p.length, 0), out = new Uint8Array(total);
   let at = 0; for (const p of parts) { out.set(p, at); at += p.length; }
   return out;
 }
 
-/** Read a store-method ZIP back: [{ name, bytes, crcOk }]. Used by the tests to prove what the writer wrote. */
 export function readZip(buf) {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), dec = new TextDecoder();
   let e = buf.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;

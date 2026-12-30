@@ -1,24 +1,19 @@
-// The label sheet side of the screen: code style (colours with a contrast check, error correction, quiet zone,
-// dots, centre logo for Pro), the sheet (8 layouts or a custom grid, start at label N for Pro, X and Y offset in
-// 0.1 mm, test page, offsets saved per printer for Pro), the sheet drawing and Download PDF (tool.js places both).
-// Signature moment: on export the labels drop onto the sheet a row at a time and the quiet Done line lands.
 import { allowed } from "./gate.js";
-import { LAYOUTS, PAPER, layoutById, customLayout, labelRect, labelParts, clampOffset, sheetsFor, makeTestPagePdf, loadCalibration, saveCalibration } from "./engine/sheet.js";
+import { proNote } from "./pro-note.js";
+import { t as words } from "./strings.js";
+import { fitLines, unprintable, LAYOUTS, PAPER, layoutById, customLayout, labelRect, labelParts, clampOffset, sheetsFor, makeTestPagePdf, loadCalibration, saveCalibration } from "./engine/sheet.js";
 import { checkStyle, effectiveStyle, logoBox, DEFAULT_STYLE } from "./engine/style.js";
 import { makeMatrix, toSvg } from "./engine/qr.js";
 import { runExport } from "./export-client.js";
 
-/** A layout name short enough for a phone's picker ("A4 24-up (L7159)"); the full size shows under it. */
 export const shortName = (l) => `${l.paper} ${l.perSheet}-up (${(l.name.match(/Avery (\w+)/) || [])[1] || "custom"})`;
 export const sizeLine = (l) => l.name.split(", ").slice(2).join(", ");
 
-/** The quiet line after a PDF. */
 export function doneLine(labels, sheets, failed = 0) {
   const l = `${labels.toLocaleString("en-US")} label${labels === 1 ? "" : "s"}, ${sheets} sheet${sheets === 1 ? "" : "s"}.`;
   return failed ? `${l} ${failed} did not read back with this style: try a darker colour, square dots or a bigger code.` : `${l} Every code checked. Your list never left your computer.`;
 }
 
-/** The first sheet's cells in % of the paper, with the ones this batch fills marked (start at label N leaves blanks). */
 export function previewCells(layout, count, startAt = 1) {
   const [pw, ph] = PAPER[layout.paper], first = Math.max(1, startAt) - 1, out = [];
   for (let i = 0; i < layout.perSheet; i++) {
@@ -38,7 +33,6 @@ const save = (bytes, name, type) => {
 };
 const svgUrl = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 
-/** An image file as a white-backed JPEG square for the PDF: { jpeg, width, height }. */
 async function logoJpeg(file) {
   const bmp = await createImageBitmap(file), n = 256, c = document.createElement("canvas"); c.width = c.height = n;
   const g = c.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, n, n);
@@ -47,8 +41,7 @@ async function logoJpeg(file) {
   return { jpeg: new Uint8Array(await blob.arrayBuffer()), width: n, height: n };
 }
 
-export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, stopBtn, onFinish = () => {}, onStyle = () => {} }) {
-  // ---- style ----
+export function mountSheetPanel({ isPro, onCheckout, getLabels, done, bar, fill, stopBtn, lock = () => {}, onFinish = () => {}, onStyle = () => {} }) {
   const dark = el("input", "ts-colour"); dark.type = "color"; dark.value = DEFAULT_STYLE.dark;
   const light = el("input", "ts-colour"); light.type = "color"; light.value = DEFAULT_STYLE.light;
   const ecc = select([["L", "L: most data, 7% repair"], ["M", "M: 15% repair"], ["Q", "Q: 25% repair"], ["H", "H: 30% repair"]]); ecc.value = "M";
@@ -60,7 +53,7 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
   const styleCard = el("section", "sk-card ts-settings", [el("h2", "as-h", "Code style"),
     el("div", "as-row", [field("ts-dark", "Code colour", dark), field("ts-light", "Background", light)]),
     el("div", "as-row", [field("ts-ecc", "Error correction", ecc), field("ts-quiet", "Quiet zone (dots)", quiet), field("ts-dots", "Dots", dots)]),
-    field("ts-logo", "Logo in the centre (Pro, sets error correction to H)", logoIn), styleMsg]);
+    field("ts-logo", "Logo in the centre, sets error correction to H (Pro)", logoIn), styleMsg]);
   const getStyle = () => ({ dark: dark.value, light: light.value, ecc: ecc.value, quiet: Number(quiet.value), dots: dots.value, logo: !!logo, logoImage: logo });
   function paintStyle() {
     const c = checkStyle(getStyle());
@@ -71,12 +64,11 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
   for (const i of [dark, light, ecc, quiet, dots]) i.addEventListener("input", () => { paintStyle(); drawSheet(); onStyle(); });
   logoIn.addEventListener("change", async () => {
     const f = logoIn.files[0]; if (!f) { logo = null; paintStyle(); return; }
-    if (!allowed(isPro(), "logo")) { logoIn.value = ""; onNeedPro({ title: "A logo in every code", body: "Pro puts your logo in the centre and sets error correction to H so every code still reads. Your list stays here." }); return; }
+    if (!allowed(isPro(), "logo")) { logoIn.value = ""; proNote(styleMsg, words("gate.logo"), onCheckout); return; }
     try { logo = await logoJpeg(f); } catch { logo = null; styleMsg.textContent = "That picture could not be read. Try a PNG or JPEG."; styleMsg.dataset.kind = "error"; return; }
     paintStyle(); drawSheet(); onStyle();
   });
 
-  // ---- sheet ----
   const layoutSel = select(LAYOUTS.map((l) => [l.id, shortName(l)]).concat([["custom", "Custom grid"]])); layoutSel.value = "a4-24";
   for (const [i, l] of LAYOUTS.entries()) layoutSel.options[i].title = l.name;
   const layoutHint = el("p", "sk-hint ts-layout-hint");
@@ -90,7 +82,7 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
   const saveBtn = el("button", "sk-btn sk-btn--quiet", "Save for this printer (Pro)"); saveBtn.type = "button";
   const testBtn = el("button", "sk-btn", "Print a test page"); testBtn.type = "button";
   const sheetMsg = el("p", "as-msg"); sheetMsg.setAttribute("role", "status");
-  const pick = el("div", "ts-settings", [field("ts-layout", "Sheet", layoutSel), layoutHint, custBox]); // in the result card (task 3006)
+  const pick = el("div", "ts-settings", [field("ts-layout", "Sheet", layoutSel), layoutHint, custBox]);
   const sheetCard = el("section", "sk-card ts-settings", [el("h2", "as-h", "Label sheet"),
     el("div", "as-row", [field("ts-start", "Start at label (Pro)", startIn), field("ts-offx", "Move right (mm)", offX), field("ts-offy", "Move down (mm)", offY)]),
     el("p", "sk-hint", "Print the test page on plain paper and hold it to a label sheet. Move by 0.1 mm until the crosses sit on the corners."),
@@ -100,14 +92,14 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
     return customLayout(Object.fromEntries(Object.entries(cust).map(([k, i]) => [k, i.value])));
   }
   const offset = () => ({ x: clampOffset(offX.value), y: clampOffset(offY.value) });
-  const startAt = () => Math.max(1, Math.round(Number(startIn.value) || 1));
+  const typedStart = () => Math.max(1, Math.round(Number(startIn.value) || 1)), startAt = () => (allowed(isPro(), "startAt") ? typedStart() : 1);
   function fillSaved() {
     const all = loadCalibration(); savedSel.textContent = ""; savedSel.append(el("option", null, "Saved printers")); savedSel.options[0].value = "";
     for (const name of Object.keys(all)) { const o = el("option", null, `${name} (${all[name].x}, ${all[name].y})`); o.value = name; savedSel.append(o); }
   }
   savedSel.addEventListener("change", () => { const c = loadCalibration()[savedSel.value]; if (c) { offX.value = c.x; offY.value = c.y; printer.value = savedSel.value; } });
   saveBtn.addEventListener("click", () => {
-    if (!allowed(isPro(), "calibration")) { onNeedPro({ title: "Keep each printer's offset", body: "Pro saves the offset for each printer by name in this browser. The offset you typed still works for this sheet." }); return; }
+    if (!allowed(isPro(), "calibration")) { proNote(sheetMsg, words("gate.printer"), onCheckout); return; }
     if (!printer.value.trim()) { sheetMsg.textContent = "Give the printer a name first."; sheetMsg.dataset.kind = "error"; return; }
     saveCalibration(printer.value, offset()); fillSaved(); sheetMsg.textContent = `Saved for ${printer.value.trim()}.`; sheetMsg.dataset.kind = "done";
   });
@@ -116,7 +108,6 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
     catch (e) { sheetMsg.textContent = e.message; sheetMsg.dataset.kind = "error"; }
   });
 
-  // ---- sheet preview ----
   const sheet = el("div", "ts-sheet"); sheet.setAttribute("role", "img");
   const sheetNote = el("p", "sk-hint");
   function drawSheet(animate = false) {
@@ -124,14 +115,14 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
     const count = getLabels().length, cells = previewCells(lay, count, startAt()), [pw, ph] = PAPER[lay.paper];
     sheet.style.aspectRatio = `${pw} / ${ph}`; sheet.textContent = "";
     layoutHint.textContent = layoutSel.value === "custom" ? "" : sizeLine(lay);
-    const step = Math.min(200, 1600 / lay.rows), labels = getLabels().slice(0, lay.perSheet), st = effectiveStyle({ ...getStyle(), ...(allowed(isPro(), "logo") ? {} : { logo: false, logoImage: null }) }); // as the export makes it: the logo on Pro only
+    const step = Math.min(200, 1600 / lay.rows), labels = getLabels().slice(0, lay.perSheet), st = effectiveStyle({ ...getStyle(), ...(allowed(isPro(), "logo") ? {} : { logo: false, logoImage: null }) });
     const lineCount = Math.min(2, Math.max(0, ...labels.map((l) => (l.lines || []).filter((x) => String(x ?? "").trim()).length)));
     const parts = labelParts(lay, lineCount), pc = (v, of) => `${(v / of) * 100}%`;
     let k = 0;
     for (const c of cells) {
       const d = el("span", `ts-cell${c.on ? " ts-cell--on" : ""}${animate && c.on ? " ts-cell--drop" : ""}`);
       Object.assign(d.style, { left: `${c.left}%`, top: `${c.top}%`, width: `${c.width}%`, height: `${c.height}%` });
-      if (c.on && labels[k]) { // the label as it prints: the real code in the chosen style, then its text lines
+      if (c.on && labels[k]) {
         const lb = labels[k++];
         d.style.background = st.light;
         try {
@@ -140,12 +131,11 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
           img.dataset.data = lb.data;
           Object.assign(img.style, { left: pc(parts.code.x, lay.w), top: pc(parts.code.y, lay.h), width: pc(parts.code.side, lay.w), height: pc(parts.code.side, lay.h) });
           d.append(img);
-        } catch { /* a row too long for a code shows as an empty label; the table says why */ }
+        } catch {}
         const lines = (lb.lines || []).map((x) => String(x ?? "").trim()).filter(Boolean).slice(0, 2);
         if (parts.text && lines.length) {
-          const t = el("span", `ts-cell__text${parts.text.centre ? " ts-cell__text--centre" : ""}`, lines.map((ln) => el("span", null, ln)));
-          const fs = Math.min(11 / 2.835, (parts.text.h / lines.length) * 0.7); // mm: 11 pt at most, like the PDF
-          Object.assign(t.style, { left: pc(parts.text.x, lay.w), top: pc(parts.text.y, lay.h), width: pc(parts.text.w, lay.w), height: pc(parts.text.h, lay.h), color: st.dark, fontSize: `${(fs / pw) * 100}cqw` });
+          const t = el("span", `ts-cell__text${parts.text.centre ? " ts-cell__text--centre" : ""}`, fitLines(lines, parts.text).map((l) => { const s = el("span", null, l.text); s.style.fontSize = `${(l.size / 2.8346 / pw) * 100}cqw`; return s; }));
+          Object.assign(t.style, { left: pc(parts.text.x, lay.w), top: pc(parts.text.y, lay.h), width: pc(parts.text.w, lay.w), height: pc(parts.text.h, lay.h), color: st.dark });
           d.append(t);
         }
       }
@@ -155,40 +145,40 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
     const sheets = sheetsFor(count, lay, startAt());
     sheet.setAttribute("aria-label", `${lay.name}: ${count} labels on ${sheets} sheet${sheets === 1 ? "" : "s"}`);
     sheetNote.textContent = count ? `${count} labels on ${sheets} sheet${sheets === 1 ? "" : "s"} of ${lay.perSheet}.` : "Labels show here once a row is ready.";
+    const lost = [...new Set(getLabels().flatMap((l) => (l.lines || []).flatMap(unprintable)))];
+    if (count && lost.length) sheetNote.textContent += ` The PDF cannot print these letters: ${lost.slice(0, 6).join(" ")}${lost.length > 6 ? " and more" : ""}. They print as "?". The codes are not affected.`;
   }
   layoutSel.addEventListener("change", () => { custBox.hidden = layoutSel.value !== "custom"; drawSheet(); });
   for (const i of [...Object.values(cust), startIn]) i.addEventListener("input", () => drawSheet());
   startIn.addEventListener("change", () => {
-    if (startAt() > 1 && !allowed(isPro(), "startAt")) { startIn.value = "1"; drawSheet(); onNeedPro({ title: "Start on a used sheet", body: "Pro starts on any label of a sheet you already used, so no label goes to waste." }); }
+    if (typedStart() > 1 && !allowed(isPro(), "startAt")) { startIn.value = "1"; proNote(sheetMsg, words("gate.start"), onCheckout); }
   });
 
-  // ---- Download PDF ----
   const pdfBtn = el("button", "sk-btn sk-btn--primary", "Download PDF"); pdfBtn.type = "button";
   let pdfAborter = null;
   pdfBtn.addEventListener("click", async () => {
+    if (pdfBtn.getAttribute("aria-disabled") === "true") return;
     const style = getStyle(), c = paintStyle();
     if (!c.ok) { done.textContent = c.error; done.dataset.kind = "error"; return; }
     let lay; try { lay = layout(); } catch (e) { done.textContent = e.message; done.dataset.kind = "error"; return; }
     const rows = getLabels(); if (!rows.length) return;
-    const start = allowed(isPro(), "startAt") ? startAt() : 1;
-    pdfBtn.disabled = true; bar.hidden = false; fill.style.width = "0%"; done.textContent = ""; done.dataset.kind = "";
-    pdfAborter = new AbortController(); const onStop = () => pdfAborter?.abort(); if (stopBtn) { stopBtn.hidden = false; stopBtn.addEventListener("click", onStop); }
+    lock(true); bar.hidden = false; fill.style.width = "0%"; done.textContent = ""; done.dataset.kind = "";
+    pdfAborter = new AbortController(); const onStop = () => pdfAborter?.abort(); stopBtn?.addEventListener("click", onStop);
     try {
       const labels = rows.map((r) => ({ data: r.data, lines: r.lines }));
-      const out = await runExport("pdf", { labels, opts: { layout: lay, offset: offset(), startAt: start, style } }, { signal: pdfAborter.signal,
+      const out = await runExport("pdf", { labels, opts: { layout: lay, offset: offset(), startAt: startAt(), style } }, { signal: pdfAborter.signal,
         onProgress: (n, t, text) => { fill.style.width = `${Math.round((n / t) * 100)}%`; if (text) done.textContent = text; } });
       save(out.bytes, `tagsheet-${labels.length}-labels-${lay.id}.pdf`, "application/pdf");
-      onFinish(); // counts one finished export; nothing about it is sent
+      onFinish();
       drawSheet(true);
       const failed = out.failed;
       done.textContent = doneLine(labels.length, out.pages, failed); done.dataset.kind = failed ? "error" : "done";
       done.classList.remove("as-land"); void done.offsetWidth; done.classList.add("as-land");
     } catch (e) {
       done.dataset.kind = "error"; done.textContent = e.code === "stopped" ? "Stopped. Nothing was saved." : e.code === "too-long" ? "One code holds more than a QR code can. Shorten that row and try again." : "The PDF could not be made in this browser. Try fewer rows.";
-    } finally { pdfBtn.disabled = false; bar.hidden = true; pdfAborter = null; if (stopBtn) { stopBtn.hidden = true; stopBtn.removeEventListener("click", onStop); } }
+    } finally { lock(false, pdfBtn); bar.hidden = true; pdfAborter = null; stopBtn?.removeEventListener("click", onStop); }
   });
 
-  /** Everything a saved job keeps from this panel (no logo picture: a job file stays small and plain). */
   function getSettings() {
     return { layout: layoutSel.value, custom: Object.fromEntries(Object.entries(cust).map(([k, i]) => [k, i.value])), startAt: startAt(), offset: offset(), printer: printer.value,
       style: { dark: dark.value, light: light.value, ecc: ecc.value, quiet: Number(quiet.value), dots: dots.value } };
@@ -208,7 +198,6 @@ export function mountSheetPanel({ isPro, onNeedPro, getLabels, done, bar, fill, 
     if (s.dots) dots.value = s.dots === "rounded" ? "rounded" : "square";
     paintStyle(); drawSheet(); onStyle();
   }
-  /** The style the labels print in (the logo on Pro only), for the First labels card. */
   const printStyle = () => effectiveStyle({ ...getStyle(), ...(allowed(isPro(), "logo") ? {} : { logo: false, logoImage: null }) });
 
   fillSaved(); paintStyle();

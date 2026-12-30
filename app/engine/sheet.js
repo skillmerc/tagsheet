@@ -1,19 +1,9 @@
-// The label sheet PDF, written here (no PDF library): A4 and Letter pages, 8 built-in layouts measured from the
-// maker's published template data, a custom grid, code plus 1 or 2 text lines shrunk to fit, start at label N,
-// an X and Y offset in 0.1 mm on every label, and a calibration test page with a ruler and corner crosses.
-// Codes are vector rectangles (or rounded dots), never pictures, so they print sharp on any printer.
-// Every measure is in mm from the top left of the paper; the PDF itself uses points from the bottom left.
 import { makeMatrix, isFinder } from "./qr.js";
 import { effectiveStyle, logoBox, parseHex } from "./style.js";
 
 export const PAPER = Object.freeze({ A4: [210, 297], Letter: [215.9, 279.4] });
 const IN = 25.4, PT = 72 / 25.4;
 
-// Sources: the Avery product and template pages (label size, labels across and down, top and side margin, pitch).
-// A4: avery.co.uk/template-l7160, /template-l7159, /template-l7654, /template-l7651 (Herma 4677 has the same label size and count as L7160, but its gaps differ slightly, so print a test page).
-// Letter: avery.com/templates/5160, /5161, /5163, /5167 (inch values, converted at 25.4 mm an inch).
-// Cross-checked against the gLabels template files (github.com/jimevins/glabels-qt/templates/avery-*-templates.xml).
-// Margins are symmetric on every sheet: left + (cols - 1) * hp + w + left = paper width, the same top to bottom.
 const L = (id, name, paper, cols, rows, w, h, left, top, hp, vp, source) => Object.freeze({ id, name, paper, cols, rows, w, h, left, top, hp, vp, source, perSheet: cols * rows });
 export const LAYOUTS = Object.freeze([
   L("a4-21", "A4, 21 a sheet, 63.5 x 38.1 mm (Avery L7160)", "A4", 3, 7, 63.5, 38.1, 7.21, 15.15, 66.04, 38.1, "https://www.avery.co.uk/template-l7160"),
@@ -27,7 +17,6 @@ export const LAYOUTS = Object.freeze([
 ]);
 export const layoutById = (id) => LAYOUTS.find((l) => l.id === id) || null;
 
-/** A custom grid. Throws a plain-words error when the labels run off the paper. */
 export function customLayout({ paper = "A4", cols, rows, w, h, left = 0, top = 0, hp, vp }) {
   const [pw, ph] = PAPER[paper] || PAPER.A4, n = (v) => Number(v);
   cols = Math.round(n(cols)); rows = Math.round(n(rows)); w = n(w); h = n(h); left = n(left); top = n(top);
@@ -38,20 +27,15 @@ export function customLayout({ paper = "A4", cols, rows, w, h, left = 0, top = 0
   return Object.freeze({ id: "custom", name: `Custom, ${cols * rows} a sheet`, paper: PAPER[paper] ? paper : "A4", cols, rows, w, h, left, top, hp, vp, source: "", perSheet: cols * rows });
 }
 
-/** Where label `i` (0-based on its sheet) sits, in mm from the top left, offset included. */
 export function labelRect(layout, i, offset = {}) {
   const col = i % layout.cols, row = Math.floor(i / layout.cols);
   return { x: layout.left + col * layout.hp + (Number(offset.x) || 0), y: layout.top + row * layout.vp + (Number(offset.y) || 0), w: layout.w, h: layout.h };
 }
 
-/** Offset in 0.1 mm steps, kept within 10 mm either way. */
 export const clampOffset = (v) => Math.max(-10, Math.min(10, Math.round((Number(v) || 0) * 10) / 10));
 
-/** How many sheets a batch takes when it starts at label `startAt` (1-based) of the first sheet. */
 export const sheetsFor = (count, layout, startAt = 1) => Math.max(1, Math.ceil((Math.max(1, startAt) - 1 + count) / layout.perSheet));
 
-// ---- Sequential numbering without a file ----
-/** TAG-0001 to TAG-0500: a one-column grid ready for the table (header "Tag"). */
 export function sequence({ prefix = "TAG-", start = 1, count = 500, pad = 4, suffix = "" } = {}) {
   start = Math.round(Number(start) || 0); count = Math.max(0, Math.min(5000, Math.round(Number(count) || 0))); pad = Math.max(0, Math.min(10, Math.round(Number(pad) || 0)));
   const rows = [["Tag"]];
@@ -59,32 +43,36 @@ export function sequence({ prefix = "TAG-", start = 1, count = 500, pad = 4, suf
   return rows;
 }
 
-// ---- Text: Helvetica widths (1/1000 em), close enough to shrink a line until it fits ----
-const NARROW = "il.,:;'|!`Ijtf[]() ", WIDE = "mwMW@%", CAPS = /[A-Z&]/;
+const WIDTHS = "278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584".split(" ").map(Number);
+const wide = (ch) => WIDTHS[ch.normalize("NFD").charCodeAt(0) - 32] ?? ("\u2014\u2026\u2122\u0152\u00c6\u2030\u00bd\u00bc\u00be\u00e6\u0153".includes(ch) ? 1000 : "\u00d8\u00d0\u00de\u00a9\u00ae".includes(ch) ? 778 : 611);
 export function textWidthMm(s, sizePt) {
   let u = 0;
-  for (const ch of String(s)) u += NARROW.includes(ch) ? 278 : WIDE.includes(ch) ? 860 : CAPS.test(ch) ? 680 : ch === "r" ? 333 : 556;
+  for (const ch of String(s)) u += wide(ch);
   return (u / 1000) * sizePt / PT;
 }
-/** The largest size (pt, max `max`, min 4.5) that fits `widthMm`; a line that still does not fit is cut with "...". */
+const WIN = "\u20ac\ufffd\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\ufffd\u017d\ufffd\ufffd\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\ufffd\u017e\u0178";
+const LIKE = { "\u0142": "l", "\u0141": "L", "\u0131": "i", "\u0111": "d", "\u0110": "D", "\u2212": "-", "\u2010": "-", "\u2011": "-", "\u2032": "'", "\u2033": '"' };
+const prints = (c) => /[\x20-\x7e\xa0-\xff]/.test(c) || (c !== "\ufffd" && WIN.includes(c));
+const asPrinted = (c) => { if (prints(c)) return c; const p = LIKE[c] ?? c.normalize("NFKD").replace(/\p{M}/gu, ""); return p && [...p].every(prints) ? p : "?"; };
+const letters = (s) => [...String(s ?? "").replace(/[\p{Cf}\ufe00-\ufe0f]/gu, "").replace(/\s+/g, " ").trim().normalize("NFC")];
+export const printable = (s) => letters(s).map(asPrinted).join("");
+export const unprintable = (s) => letters(s).filter((c) => c !== "?" && asPrinted(c) === "?");
 export function fitText(s, widthMm, max = 11) {
-  s = String(s ?? "").replace(/\s+/g, " ").trim();
+  s = printable(s);
   let size = Math.max(4.5, max); while (size > 4.5 && textWidthMm(s, size) > widthMm) size -= 0.25;
   if (textWidthMm(s, size) <= widthMm) return { text: s, size };
   let t = s; while (t.length > 1 && textWidthMm(t + "...", size) > widthMm) t = t.slice(0, -1);
   return { text: t.trimEnd() + "...", size };
 }
 
-// ---- PDF writing ----
 const f = (v) => { const r = Math.round(v * 1000) / 1000; return Object.is(r, -0) ? "0" : String(r); };
 const rgb = (hex, fallback) => (parseHex(hex) || fallback).map((c) => f(c / 255)).join(" ");
-const pdfStr = (s) => "(" + String(s).replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\$&") + ")";
+const pdfStr = (s) => "(" + [...printable(s)].map((c) => (c > "\xff" ? String.fromCharCode(0x80 + WIN.indexOf(c)) : c)).join("").replace(/[\\()]/g, "\\$&") + ")";
 const latin1 = (s) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff; return b; };
 async function deflate(bytes) {
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
 }
 
-/** Join objects into a PDF file. objs[i] is object i + 1: a string, or { dict, stream: Uint8Array }. */
 function writePdf(objs) {
   const parts = [latin1("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")], offsets = []; let at = parts[0].length;
   objs.forEach((o, i) => {
@@ -101,7 +89,6 @@ function writePdf(objs) {
   return out;
 }
 
-/** Pages of content (strings, PDF operators in points) to a PDF. Catalog 1, Info 2, Pages 3, Font 4, [logo 5]. */
 async function pagesToPdf(contents, paper, { compress = true, title = "Tagsheet labels", logo = null } = {}) {
   const [pw, ph] = PAPER[paper] || PAPER.A4, first = logo ? 6 : 5;
   const objs = ["<< /Type /Catalog /Pages 3 0 R >>", `<< /Title ${pdfStr(title)} /Producer (Tagsheet, made by SKILLMERC) >>`,
@@ -117,7 +104,6 @@ async function pagesToPdf(contents, paper, { compress = true, title = "Tagsheet 
   return writePdf(objs);
 }
 
-/** PDF operators drawing one code (module grid) with its top left at (x, y) mm on a page `ph` mm tall, `side` mm wide. */
 function codeOps(m, s, x, y, side, ph) {
   const total = m.size + 2 * s.quiet, u = side / total, box = logoBox(m.size, s);
   let ops = `${rgb(s.light, [255, 255, 255])} rg ${f(x * PT)} ${f((ph - y - side) * PT)} ${f(side * PT)} ${f(side * PT)} re f\n${rgb(s.dark, [0, 0, 0])} rg\n`;
@@ -128,8 +114,8 @@ function codeOps(m, s, x, y, side, ph) {
     while (c < m.size) {
       if (!m.cells[r * m.size + c] || inLogo(r, c)) { c++; continue; }
       const mx = x + (c + s.quiet) * u, my = y + (r + s.quiet) * u;
-      if (s.dots === "rounded" && !isFinder(m.size, r, c)) { // finder squares stay square so cameras find the code
-        const k = u * 0.3, q = k * 0.4477; // corner radius 0.3 of a dot; bezier handles at 0.5523 of the radius
+      if (s.dots === "rounded" && !isFinder(m.size, r, c)) {
+        const k = u * 0.3, q = k * 0.4477;
         ops += `${P(mx + k, my)} m ${P(mx + u - k, my)} l ${P(mx + u - q, my)} ${P(mx + u, my + q)} ${P(mx + u, my + k)} c ${P(mx + u, my + u - k)} l ${P(mx + u, my + u - q)} ${P(mx + u - q, my + u)} ${P(mx + u - k, my + u)} c ${P(mx + k, my + u)} l ${P(mx + q, my + u)} ${P(mx, my + u - q)} ${P(mx, my + u - k)} c ${P(mx, my + k)} l ${P(mx, my + q)} ${P(mx + q, my)} ${P(mx + k, my)} c h\n`;
         c++;
       } else {
@@ -147,12 +133,11 @@ function codeOps(m, s, x, y, side, ph) {
   return ops;
 }
 
-/** Where the code and the text go inside a label (mm, relative to the label's top left). */
 export function labelParts(layout, lineCount) {
   const pad = Math.min(2, layout.h * 0.08, layout.w * 0.06);
   if (!lineCount) { const side = Math.min(layout.w, layout.h) - 2 * pad; return { code: { x: (layout.w - side) / 2, y: (layout.h - side) / 2, side }, text: null }; }
   const tall = layout.h > layout.w * 0.8;
-  if (tall) { // code on top, lines under it
+  if (tall) {
     const textH = Math.min(layout.h * 0.3, 12), side = Math.min(layout.w - 2 * pad, layout.h - 2 * pad - textH);
     return { code: { x: (layout.w - side) / 2, y: pad, side }, text: { x: pad, y: pad + side, w: layout.w - 2 * pad, h: layout.h - 2 * pad - side, centre: true } };
   }
@@ -160,8 +145,30 @@ export function labelParts(layout, lineCount) {
   return { code: { x: pad, y: (layout.h - side) / 2, side }, text: { x: pad * 2 + side, y: pad, w: layout.w - 3 * pad - side, h: layout.h - 2 * pad, centre: false } };
 }
 
+function wrapAt(words, widthMm, size, max) {
+  const out = [];
+  for (const w of words) {
+    if (textWidthMm(w, size) > widthMm) return null;
+    const longer = out.length ? `${out.at(-1)} ${w}` : w;
+    if (out.length && textWidthMm(longer, size) <= widthMm) out[out.length - 1] = longer; else if (out.length === max) return null; else out.push(w);
+  }
+  return out;
+}
+export function fitLines(lines, t) {
+  if (!lines.length) return [];
+  const PTS = t.h * PT * 0.8, words = printable(lines[0]).split(" ");
+  let name = [fitText(lines[0], t.w, Math.min(11, PTS / lines.length))], best = name[0].text.endsWith("...") ? 0 : name[0].size;
+  for (let m = 2; m <= 3 && best < (m === 2 ? 10 : 8) && words.length > 1; m++) {
+    for (let size = Math.min(11, PTS / (lines.length - 1 + m)); size >= 4.5 && size > best; size -= 0.25) {
+      const got = wrapAt(words, t.w, size, m); if (!got) continue;
+      name = got.map((text) => ({ text, size })); best = size; break;
+    }
+  }
+  const rows = lines.length - 1 + name.length;
+  return [...name, ...lines.slice(1).map((ln) => fitText(ln, t.w, Math.min(9, PTS / rows, Math.max(7, name[0].size))))];
+}
 function textOps(lines, t, x, y, ph, colour) {
-  const sizes = lines.map((ln, i) => fitText(ln, t.w, Math.min(i === 0 ? 11 : 9, (t.h / Math.max(1, lines.length)) * PT * 0.8)));
+  const sizes = fitLines(lines, t);
   const total = sizes.reduce((n, l) => n + l.size * 1.2, 0) / PT; let cy = y + t.y + Math.max(0, (t.h - total) / 2), ops = `${colour} rg\n`;
   for (const l of sizes) {
     cy += l.size / PT; const w = textWidthMm(l.text, l.size), tx = x + t.x + (t.centre ? (t.w - w) / 2 : 0);
@@ -170,13 +177,6 @@ function textOps(lines, t, x, y, ph, colour) {
   return ops;
 }
 
-/**
- * The label sheet PDF. labels: [{ data, lines: [up to 2 strings], matrix? }]. Options: layout, offset {x, y} mm,
- * startAt (1-based label of the first sheet; earlier labels stay blank, for a used sheet), style (style.js; with a
- * logo, logoImage { jpeg, width, height } draws a picture in the logo square), compress, onProgress(done, total), signal.
- * Returns { bytes, pages, placed: [{ page, index, x, y, w, h, codeMm }] } with every label's rectangle in mm.
- * Each label's drawing starts with a "% label N at X Y" comment (mm) so a test can read positions from the file.
- */
 export async function makeSheetPdf(labels, { layout = LAYOUTS[1], offset = {}, startAt = 1, style = {}, compress = true, onProgress, signal } = {}) {
   const s = effectiveStyle(style), ph = PAPER[layout.paper][1], first = Math.max(1, Math.min(layout.perSheet, Math.round(startAt) || 1)) - 1;
   const off = { x: clampOffset(offset.x), y: clampOffset(offset.y) }, contents = [], placed = [];
@@ -200,8 +200,6 @@ export async function makeSheetPdf(labels, { layout = LAYOUTS[1], offset = {}, s
   return { bytes, pages: contents.length, placed };
 }
 
-/** Calibration test page: rulers along the top and left edges (mm ticks, a number each 10 mm), a cross at every
- * label corner with the offset applied, and a short how-to. Print on plain paper, hold it to a label sheet. */
 export async function makeTestPagePdf({ layout = LAYOUTS[1], offset = {}, compress = true } = {}) {
   const [pw, ph] = PAPER[layout.paper], off = { x: clampOffset(offset.x), y: clampOffset(offset.y) };
   const P = (x, y) => `${f(x * PT)} ${f((ph - y) * PT)}`; let o = "0 0 0 RG 0.3 w\n";
@@ -221,7 +219,6 @@ export async function makeTestPagePdf({ layout = LAYOUTS[1], offset = {}, compre
   return { bytes: await pagesToPdf([o], layout.paper, { compress, title: "Tagsheet test page" }), pages: 1 };
 }
 
-// ---- Calibration saved per printer name (Pro: gate "calibration"), in this browser only ----
 const CAL_KEY = "tagsheet.calibration";
 export function loadCalibration(store = globalThis.localStorage) {
   try { return JSON.parse(store?.getItem(CAL_KEY) || "{}") || {}; } catch { return {}; }
